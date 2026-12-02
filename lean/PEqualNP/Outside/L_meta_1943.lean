@@ -926,7 +926,7 @@ theorem coeff_off {k w : ℕ} (inactive : ¬0<dL N A.circuit w) :
   funext x
   exact decide_eq_false (fun hp => inactive hp.1)
 
-private theorem same_coeff {k w : ℕ} (valid : k<A.circuit.gates.length)
+theorem same_coeff {k w : ℕ} (valid : k<A.circuit.gates.length)
     (skip : ¬A.mixed (wire (N:=N) k) ∨ w ∉ (gateAt A.circuit k).inputs) :
     A.coeff k w = A.coeff (k+1) w := by
   funext x
@@ -934,7 +934,7 @@ private theorem same_coeff {k w : ℕ} (valid : k<A.circuit.gates.length)
   rw [A.coeff_step _ _ _ valid]
   rcases skip with no | no <;> simp [no]
 
-private theorem or_coeff {k w : ℕ} (valid : k<A.circuit.gates.length)
+theorem or_coeff {k w : ℕ} (valid : k<A.circuit.gates.length)
     (mix : A.mixed (wire (N:=N) k)) (add : (gateAt A.circuit k).op=GateOp.or)
     (pos : 0<dL N A.circuit w) (mem : w ∈ (gateAt A.circuit k).inputs) :
     A.coeff k w = fun x => A.coeff (k+1) w x || A.coeff (k+1) (wire (N:=N) k) x := by
@@ -945,7 +945,7 @@ private theorem or_coeff {k w : ℕ} (valid : k<A.circuit.gates.length)
   simp only [pos,mem,permitted,true_and,Bool.or_eq_true]
   tauto
 
-private theorem and_coeff {k s u : ℕ} (valid : k<A.circuit.gates.length)
+theorem and_coeff {k s u : ℕ} (valid : k<A.circuit.gates.length)
     (mix : A.mixed (wire (N:=N) k)) (pos : 0<dL N A.circuit u)
     (mem : u ∈ (gateAt A.circuit k).inputs)
     (gate : ∀ x, A.guard x k u ↔ E N A.circuit x (fun _ => false) s=true) :

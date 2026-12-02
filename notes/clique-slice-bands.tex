@@ -1,0 +1,203 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,microtype}
+\usepackage[margin=1.03in]{geometry}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{enumitem}
+\setlist{nosep}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\CL}{\mathsf{CLIQUE}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\wt}{\lvert x\rvert}
+\newcommand{\thr}{\operatorname{Thr}}
+\newcommand{\N}{\mathbb N}
+\newcommand{\bbP}{\mathsf P}
+\newcommand{\NP}{\mathsf{NP}}
+\newcommand{\Ppoly}{\mathsf{P}/\mathrm{poly}}
+\newcommand{\id}[1]{\href{https://pequalnp.com/lemma\##1}{\texttt{#1}}}
+\newcommand{\src}[2]{\href{https://github.com/whatever60/pequalnp-proofs/blob/research/slice-gluing/lean/PEqualNP/#1.lean}{\texttt{#2}}}
+\title{Clique circuits on sparse edge-count bands}
+\author{OpenGoat research note on L-meta-115538 and L-meta-123075}
+\date{2 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+For a graph on $v$ vertices, a single monotone Boolean circuit detects a $k$-clique whenever $2|E|\le(k+t)(k-1)$. Its size is at most $2^{6(t+1)}(v+2)^8$ for $2\le k\le v$ and $0\le t\le v$. In particular the first $O((k-1)\log v)$ edges above the minimum clique layer admit polynomial-size monotone circuits, with one circuit for the entire interval. The proof constructs a circuit for cliques among a variable set of marked vertices. Perfect hashing isolates a small obstruction, and a recurrence for vertex covers uses only positive occurrences of the mark and edge inputs. We also give reductions locating hard bands, a sharp negation bound for systematic weight balancing, and a fixed-width construction from individual slice circuits. The proofs specify which results have been checked in Lean and which hardness conclusions depend on hypotheses.
+\end{abstract}
+
+\section{The separation question}
+
+Write $m=\binom v2$. A $k$-clique detector reads one bit for each undirected edge. The extended slice at weight $r$ rejects inputs of weight less than $r$, agrees with $\CL_{v,k}$ at $r$, and accepts all inputs above $r$. Denote it by $S_r$. Berkowitz's slice simulation, quantitatively sharpened by Valiant, converts an ordinary circuit into a monotone circuit on any one layer at polynomial cost \cite{wegener,valiant}. Hence a superpolynomial monotone lower bound on one family of these extended slices implies $\NP\nsubseteq\Ppoly$, which implies $\bbP\ne\NP$. This is the direction of \id{L-meta-115538} and its checked transfer \id{L-meta-115540}.
+
+\id{L-meta-123075} asks for one exponent $d$ with the following property. If each extended slice in an interior interval $[a,b]$ has monotone size at most $s$, one monotone circuit of size $(v+s+2)^d$ detects clique throughout that interval. Its unrestricted width is essential. Set $p=\binom k2+1$ and add $p$ independent, vertex-disjoint edges on $2p$ fresh vertices. For $k\ge3$ no new $k$-clique appears, while the new edge count is $p+\wt$. Every original graph therefore lands in a strictly interior interval. Specializing a monotone circuit to this padding costs no gates, including in the desk model with zero-gate circuits. This is the exact statement of \id{L-meta-123370}, proved in \src{Outside/L_meta_123370}{L\_meta\_123370}.
+
+If $\NP\subseteq\Ppoly$, every padded extended slice in this construction has uniformly polynomial size by the slice simulation. An affirmative answer to \id{L-meta-123075} would then supply polynomial monotone circuits for unrestricted clique, contradicting the Alon--Boppana bound \cite{alon}. Thus proving that single gluing conjecture would itself separate $\NP$ from $\Ppoly$. Its negation would describe a limitation of gluing.
+
+\section{A positive circuit for marked vertices}
+
+Let $A\subseteq V$ be specified by one mark bit per vertex, with $|V|=v$. A circuit also receives the positive edge bits of $G$. It must decide if $G[A]$ contains a $k$-clique under the promise $|A|\le k+t$. The threshold $k$ is fixed for each circuit. The number of marks varies with the input.
+
+\begin{lemma}[A small obstruction]\label{lem:witness}
+If $|A|=k+a$ and $G[A]$ has no $k$-clique, some $W\subseteq A$ of size at most $2(a+1)$ requires at least $a+1$ vertices to cover its nonedges.
+\end{lemma}
+\begin{proof}
+Choose $W$ vertex-minimal with nonedge-cover number at least $a+1$. Removing any one vertex decreases that number by at most one, so it is exactly $a+1$. Put $r=|W|-(a+1)$. For each $u\in W$ there is an $r$-clique avoiding $u$. Hajnal's clique collection inequality gives $2r\le |W|$ because the intersection of these maximum cliques is empty.
+
+For completeness, if $I$ and $U$ are the intersection and union of cliques already considered, all vertices of $I$ are adjacent to every distinct vertex of $U$. On adding a maximum clique $K$, the set $I\cup(K\cap U)$ is a clique of size at most $r$. Rearranging its size gives $|I\cap K|+|U\cup K|\ge |I|+|U|$. Initially both terms are $r$. This proves the inequality and $|W|\le 2(a+1)$. Disjoint nonedges attain the witness-size bound. See also Andreev and Jukna's use of Hajnal's critical-graph theorem \cite{aj}.
+\end{proof}
+
+Set $s=2(t+1)$ and $q=2s$. Choose a family $\mathcal H$ of maps $h:V\to[q]$ such that every set of at most $s$ vertices receives distinct colors under some $h$. A uniform map is injective on any such fixed set with probability at least $2^{-s}$. Taking $2^s(v+1)$ independent maps suffices by the union bound over the at most $2^v$ sets. The Lean proof uses integer counts throughout.
+
+For $I\subseteq[q]$ let $A_I=A\cap h^{-1}(I)$. Two colors in $I$ have a conflict if some distinct \emph{marked} nonadjacent vertices have those colors. A conflict can be a loop. A color cover must contain a loop's color. Define
+\[
+   F_h(I)=|A_I|-\tau_h(I),
+\]
+where $\tau_h(I)$ is the least number of colors covering all conflicts. A clique $K\subseteq A_I$ leaves a cover consisting of the colors of the marked vertices outside $K$. Thus $F_h(I)\ge |K|$. Conversely, for a NO input with $|A|=k+a\ge k$, choose $h$ injective on the witness in Lemma~\ref{lem:witness}. A cover by $a$ colors could delete at most $a$ witness vertices, which cannot cover all the witness's nonedges. This proves
+\[
+ G[A]\text{ contains a }k\text{-clique}
+ \quad\Longleftrightarrow\quad
+ \bigwedge_{h\in\mathcal H}[F_h([q])\ge k]
+ \qquad(|A|\le k+t).
+\]
+When $|A|<k$, every score is at most $|A|$.
+
+\begin{lemma}[Positive recurrence]\label{lem:rec}
+For $i=h(u)\in I$ put $c_i(u)=|(A\cap h^{-1}(i))\setminus\{u\}|$. Then $F_h(I)\ge p$ if and only if $|A_I|\ge p$ and, for every pair of distinct vertices $u,v$ with colors $i,j\in I$,
+\[
+ E(u,v)\ \lor\ [c_i(u)+F_h(I\setminus\{i\})\ge p]\
+             \lor\ [c_j(v)+F_h(I\setminus\{j\})\ge p].
+\]
+\end{lemma}
+\begin{proof}
+Suppose the score reaches $p$. If $u$ is unmarked then $c_i(u)$ counts its entire marked color class. Removing that color cannot increase the minimum cover size. If both endpoints are marked and form a nonedge, a minimum cover contains $i$ or $j$. Removing one such color decreases the cover size by at least one, exactly compensating for the one vertex excluded from $c_i(u)$ or $c_j(v)$.
+
+Conversely, if the marked vertices are pairwise adjacent, the score equals $|A_I|$. Otherwise choose an actual marked nonedge $uv$. A passing branch for $i$ supplies a cover of the residual colors. Adding $i$ covers all missing conflicts and costs one color. Since $u$ is marked, $c_i(u)$ counts one fewer than its class size, so the resulting score reaches $p$. The argument at $j$ is the same and includes $i=j$.
+\end{proof}
+
+All terms in this recurrence use AND and OR. To test $z+F\ge p$ use the disjunction, over $b=0,\ldots,p$, of $[z\ge b]\land[F\ge p-b]$. The circuit computes all thresholds up to $k$ with positive gates and shares the table entries indexed by $(I,p)$. There are $2^q(k+1)$ entries per coloring. In particular the total size is $2^{O(t)}\poly(v)$ for $k\le v$.
+
+\begin{theorem}[Sparse band]\label{thm:sparse}
+For $2\le k\le v$ and $0\le t\le v$, a fan-in-two monotone circuit of size at most $2^{6(t+1)}(v+2)^8$ is correct for $k$-clique whenever $2|E(G)|\le (k+t)(k-1)$. The same circuit serves every promised edge count.
+\end{theorem}
+\begin{proof}
+Mark the vertices of degree at least $k-1$, a positive threshold operation. Every clique vertex is marked. The handshaking identity gives $|A|(k-1)\le 2|E(G)|$. The marked-vertex construction therefore applies. For the stated numerical bound, the degree gates cost at most $v(2+2v(k-1))$. With $H\le 2^s(v+1)$ colorings, the table construction costs at most
+\[
+ H(q+1)2^q(k+1)\big[2+2vk+v(2+2vk+2k+3)+3v^2+2\big]+H+1.
+\]
+Bounding its polynomial factors using $t,k\le v$ gives the theorem. This numerical bound deliberately allows a separate threshold table for each required vertex count.
+\end{proof}
+
+For a prescribed layer $r$ in this regime, put a threshold for weight at least $r$ below the output and OR in a threshold for weight at least $r+1$. This gives the total extension $S_r$ for an additional $2+2m(r+1)+3$ gates. Consequently no sequence with $r\le\binom k2+C(k-1)\log v$ for one fixed $C$ can witness the lower bound in \id{L-meta-115538}, assuming $2\le k\le v$. One may take $t=\min\{v,\lceil 2C\log v\rceil\}$. For large $v$ the logarithm is the smaller term.
+
+\paragraph{All vertices marked.}
+There is a shorter depth-three unbounded-fan-in formula for this special case. Set $k=v-t$. For each $h$, try every set $D$ of at most $t$ colors and require all edges between distinct vertices whose colors are outside $D$. Take the OR over $D$ and the AND over $h$. A genuine clique works for every $h$ by taking the colors of its excluded vertices. If the input fails, injectivity on $W$ makes every choice of $D$ leave a nonedge. This gives $2^{O(t)}\poly(v)$ fan-in-two gates after expansion, hence polynomial size for $t=O(\log v)$. Andreev and Jukna's Theorem~1 gives $O(\sqrt{\log v})$ as its polynomial regime and a separate estimate for one gate type \cite{aj}. Their argument enumerates critical graphs after coloring. The formula above enumerates color covers. The recurrence of Lemma~\ref{lem:rec} handles changing vertex marks, where an unmarked endpoint would invalidate a direct test of every pair outside $D$.
+
+\section{Gluing finitely many adjacent slices}
+
+For a monotone function $f$ on $m$ bits, let $B_{a,r}$ reject below weight $a$, agree with $f$ on $[a,r]$, and accept above $r$. Write $x^{i\gets0}$ for the input with its $i$th bit set to zero. If $a\le r<m$, then
+\[
+ B_{a,r+1}(x)=S_{r+1}(x)\ \lor\
+ \thr_{m-r}\big(B_{a,r}(x^{1\gets0}),\ldots,B_{a,r}(x^{m\gets0})\big),
+\]
+where $S_{r+1}=B_{r+1,r+1}$. At a YES input of weight between $a$ and $r$, every absent coordinate gives a positive vote, hence there are at least $m-r$. A NO input of weight at most $r$ gives no positive vote by monotonicity or the lower cutoff. At weight $r+1$ a NO input has only $m-r-1$ absent coordinates, and deleting a present one leaves a NO input of weight $r$. The upper slice handles every YES input of that weight and all higher weights.
+
+Given slice circuits of size at most $s$ throughout $[a,a+w]$, a threshold table and $m$ rewired copies of the smaller band circuit give the size recurrence
+\[
+ g_0=s,\qquad g_{i+1}\le m g_i+s+2m^2+6.
+\]
+Thus $g_w\le(m+1)^w(s+2m^2+6)$. The gate count, including constants and zero-gate circuits, is verified in \src{Research/SliceGluingCircuits}{SliceGluingCircuits}. Related single-layer simulations appear in Wegener \cite{wegener} and a bounded-width simulation starting from an ordinary circuit appears in Karde\c{s} \cite[Lemma 5.1]{kardes}.
+
+Evaluating the slice circuits on modified inputs matters even for triangles. On five vertices let $G$ consist of a triangle and a disjoint edge. Let $H$ be $K_{2,3}$ with one edge deleted. Both produce $(S_4,S_5)=(1,0)$, and the triangle answers differ. Thus no function of those two output bits recovers the answer on both weights. The witnesses pass the exact formal statement of \id{L-meta-123369}.
+
+\section{One exact layer under a nonuniform hypothesis}
+
+Given an $n$-vertex graph $G$ and an $r$-clique target, choose $p$ with $p+r>n$. Add a clique of $p$ vertices complete to $G$ and, disjointly, a copy of its complement $\overline G$. For $2\le r\le n$, the new instance has parameters
+\[
+ V=p+2n,\qquad K=p+r,\qquad L=\binom{p+n}{2}.
+\]
+Indeed, the two copies together contain precisely $\binom n2$ edges on old vertices, and the first component gains $\binom p2+pn$ edges. A $K$-clique cannot lie in the second component. In the first it needs at least $r$ original vertices, and adjoining all $p$ new vertices to any original $r$-clique suffices. The excess above the smallest possible $K$-clique layer satisfies
+\[
+ 2\big(L-\tbinom K2\big)=(n-r)(2p+n+r-1).
+\]
+These graph identities are verified in \src{Research/CliqueLayerReduction}{CliqueLayerReduction}. The complement bits in this construction require negations. Restricting a small monotone circuit for this target yields a small ordinary circuit for the source. Dunne's results already relate central slices and ordinary complexity \cite{dunne,dunnethesis}. The location of $L$ close to the smallest layer is the parameter of interest here.
+
+\begin{proposition}[Conditional sharpness of the logarithmic range]
+Assume that sparse $3$-SAT on $M$ clauses has no family of Boolean circuits of size $2^{o(M)}$. For every nondecreasing $h:\N\to[1,\infty)$ with $h(z)\to\infty$, there is a family of extended clique slices of superpolynomial monotone size with
+\[
+ 0\le \frac{2(L-\binom K2)}{K-1}
+       \le \lceil\log_2 V\rceil\, h(\lceil\log_2 V\rceil).
+\]
+\end{proposition}
+\begin{proof}
+Apply the clause-to-clique reduction to a three-literal-per-clause encoding, repeating literals to fill shorter clauses as necessary. It gives $n=3M$ and $r=M$, with an edge for each pair of compatible occurrences in distinct clauses. Let $z$ be the maximum of $\lceil\sqrt M\rceil$ and the least positive $j$ with $j h(j)\ge 10M$. For each fixed $\delta>0$, $\lceil\delta M\rceil$ eventually meets the defining inequality. Hence $z=o(M)$. Set $p=2^z$. Eventually $p\ge 3M$, and the displayed surplus identity bounds the normalized excess by $10M$. Also $\lceil\log_2 V\rceil\ge z$. A polynomial circuit for each of these slices with a common polynomial size bound, composed with the input literals of the reduction, would give $2^{O(z)}\poly(M)=2^{o(M)}$ circuits for sparse $3$-SAT. Nonuniform circuits may hardwire $p$. All estimates concern arbitrarily large $M$.
+\end{proof}
+
+The hypothesis explicitly concerns circuits. The classical sparsification theorem of Impagliazzo, Paturi and Zane supplies the background for measuring exponential hardness by clause count \cite{ipz}. The unconditional upper bound of Theorem~\ref{thm:sparse} applies to every fixed multiple of $\log V$ in the same normalized units. In particular a factor growing as slowly as $\log\log\log V$ beyond this range suffices for the conditional lower bound.
+
+\section{Unconditionally hard narrow bands}
+
+Here the relevant cost is the size of one monotone circuit that is correct throughout an interval. We use an input projection that tightly controls the number of variable-weight edges.
+
+\begin{lemma}
+Every monotone Boolean function with a polynomial-size NP verification relation has a polynomial-size projection to clique in which each source bit labels precisely one edge and every other edge is fixed.
+\end{lemma}
+\begin{proof}
+On input $x$, guess $y$ and a witness for $f(y)=1$. Encode the verification as a polynomial-size $3$-CNF on $y$, the witness, and auxiliary bits. Add one clause $\neg y_i\lor x_i$ per input position. Monotonicity and the possible choice $y=x$ give the claimed equivalence. In the compatibility graph put one part per clause, one vertex per literal occurrence, and fixed edges between compatible choices in distinct parts. Add a singleton part with an anchor vertex adjacent to every occurrence vertex. Make its edge to the unique occurrence of $x_i$ carry $x_i$. A clique meeting every part chooses a consistent true literal in each clause. Conversely such choices give the clique. The weight is exactly $c+|x|$ for a constant $c$.
+\end{proof}
+
+Cavalar, Kumar and Rossman prove an $\exp(\Omega(\sqrt m/\log m))$ monotone circuit lower bound for an $m$-bit Harnik--Raz function at prime lengths \cite{ckr}. Its certificate is particularly direct. Guess the coefficients of the defining low-degree polynomial over $\mathbb F_m$, evaluate it at the prescribed positions, check the lower bound on the number of distinct values, and check that each value lies in the support of $x$. All of this takes polynomial time. Apply the lemma and call the resulting graph order $v_0$ and target $k_0$.
+
+Add $u$ mutually adjacent universal vertices joined to the original graph, and after that add $u+2k_0-v_0$ isolated vertices. For sufficiently large $u$, these counts are nonnegative and the resulting target $K=k_0+u$ is exactly half the final order $V$. Constants have shifted the edge weights into a single interval of width $m$. Restricting any band circuit to this projection decides the Harnik--Raz function with monotone gates and constants. Every such band circuit inherits its lower bound.
+
+Taking $u=2^{\lceil m^{1/(2+\epsilon)}\rceil}$ gives superpolynomial-size bands of width $O((\log V)^{2+\epsilon})$ for each fixed $\epsilon>0$. More precisely, for any nondecreasing unbounded $h$, one can obtain width
+\[
+ O\big((\log V)^2(\log\log V)^2 h(\lceil\log_2 V\rceil)\big).
+\]
+Choose $u=2^z$, where $z$ is the larger of $\lceil m^{1/3}\rceil$ and the least $j\ge2$ satisfying $j^2(\log_2 j)^2 h(j)\ge m$. For any fixed $\delta>0$, $j=\lceil\delta\sqrt m/\log_2 m\rceil$ eventually satisfies the inequality, so $z=o(\sqrt m/\log m)$. The inherited lower bound dominates $V^d$ for every fixed $d$. The factor depending on $h$ is evaluated at an integer at least $z$. This construction proves a simultaneous lower bound on a band. The cost of any specified individual layer in these bands remains open.
+
+\section{The negation cost of systematic weight balancing}
+
+Suppose a circuit on $m$ input bits designates an output position for each original bit and all output strings have weights in $[a,a+w]$. Arbitrary additional output bits and repeated taps are allowed. If $b$ is the number of NOT gates, then
+\[
+                     m+1\le 2^b(w+1).
+\]
+Along the increasing chain that turns on the first $j$ bits, the Markov grade of the circuit has at most $2^b$ values. Equal-grade comparable inputs have all output wires ordered. At least one copied bit strictly increases between two distinct members of the chain, so their output weights differ. The grade and the output weight together identify all $m+1$ inputs. The gate-level proof is \src{Research/SystematicPadding}{SystematicPadding}.
+
+This bound is attained with polynomially many ordinary gates. Put $d=w+1$ and $t=\lfloor m/d\rfloor$. Compute all $t$ positive thresholds $[|x|\ge i d]$. Invert this list with Fischer's polynomial-size inverter using $\lceil\log_2(t+1)\rceil$ negations \cite{fischer}. Alongside the original bits, output $d$ copies of each inverted threshold. The total weight is
+\[
+ |x|+d\big(t-\lfloor |x|/d\rfloor\big)=dt+(|x|\bmod d).
+\]
+Thus the exact minimum number of negations is $\lceil\log_2(1+\lfloor m/(w+1)\rfloor)\rceil$. When $t=0$ there are no extra bits. The weight identity and lower bound have Lean proofs. The circuit-size assertion for the upper bound invokes the published inverter theorem. A reduction seeking to transfer few-negation lower bounds to individual layers can use this tradeoff to test the cost of retaining each input explicitly.
+
+\section{A tractable dense strip and a remaining question}
+
+Write $d=k-1\ge2$ and $T(v,d)$ for the number of edges of the balanced $d$-partite Tur\'an graph. When $v\ge2d+1$ and $v\ge d+3$, Theorem~1.1 of Tyomkyn and Uzzell gives the following consequence of the sharp extremal bound of Brouwer and earlier authors \cite{tyomkyn}. At any weight
+\[
+               |E|\ge T(v,d)-\lfloor v/d\rfloor+2
+\]
+every graph without a $(d+1)$-clique is $d$-colorable. The sandwich inequality $\omega(G)\le\vartheta(\overline G)\le\chi(G)$ therefore makes a polynomial-time distinction with an additive approximation error of $1/4$, by testing the estimate against $d+1/2$ \cite{gls}. At each such exact weight, compute the decision with an ordinary circuit, reject below that weight, and accept above it. The result is an extended slice with a polynomial-size monotone circuit by slice simulation. This argument gives an ordinary simultaneous distinguisher for the whole strip. A superpolynomial lower bound on a \emph{monotone} simultaneous distinguisher on such an interior band would disprove \id{L-meta-123075}. Establishing that lower bound remains a separate problem.
+
+\paragraph{Verification.}
+The exact desk statements for \id{L-meta-123369} and \id{L-meta-123370} passed the project's independent statement checker. The finite small-witness, coloring, positive recurrence, circuit construction, and elementary size inequalities leading to Theorem~\ref{thm:sparse} are in \src{Research/CliqueSliceBounds}{CliqueSliceBounds} and its imports. The fixed-width circuit, complement-padding identities, and systematic weight lower bound have the formalizations linked above. The asymptotic conditional and unconditional reductions and the dense-strip application are paper arguments. Neither \id{L-meta-115538} nor \id{L-meta-123075} has been resolved here.
+
+\begin{thebibliography}{99}
+\bibitem{alon} N. Alon and R. Boppana. The monotone circuit complexity of Boolean functions. \emph{Combinatorica} 7, 1--22, 1987. \href{https://doi.org/10.1007/BF02579196}{DOI}.
+\bibitem{aj} A. E. Andreev and S. Jukna. Very large cliques are easy to detect. \emph{Complexity of Boolean Functions}, 2006. \href{https://doi.org/10.4230/DagSemProc.06111.22}{DOI}.
+\bibitem{ckr} B. Cavalar, M. Kumar and B. Rossman. Monotone circuit lower bounds from robust sunflowers. \emph{Algorithmica} 84, 2022. \href{https://arxiv.org/abs/2012.03883}{Authors' paper}.
+\bibitem{dunne} P. E. Dunne. The complexity of central slice functions. \emph{Theoretical Computer Science} 44, 247--257, 1986. \href{https://doi.org/10.1016/0304-3975(86)90122-2}{DOI}.
+\bibitem{dunnethesis} P. E. Dunne. \emph{Techniques for the analysis of monotone Boolean networks}. PhD thesis, University of Warwick, 1984, Chapter 7. \href{https://wrap.warwick.ac.uk/id/eprint/60767/}{Repository}.
+\bibitem{fischer} M. J. Fischer. The complexity of negation-limited networks. \emph{Automata Theory and Formal Languages}, 1975. \href{https://publications.csail.mit.edu/lcs/pubs/pdf/MIT-LCS-TM-065.pdf}{Author's technical memorandum}.
+\bibitem{gls} M. Gr\"otschel, L. Lov\'asz and A. Schrijver. The ellipsoid method and its consequences in combinatorial optimization. \emph{Combinatorica} 1, 169--197, 1981. \href{https://doi.org/10.1007/BF02579273}{DOI}.
+\bibitem{ipz} R. Impagliazzo, R. Paturi and F. Zane. Which problems have strongly exponential complexity? \emph{Journal of Computer and System Sciences} 63, 512--530, 2001. \href{https://cseweb.ucsd.edu/~paturi/myPapers/pubs/ImpagliazzoPaturiZane_2001_jcss.pdf}{Authors' paper}.
+\bibitem{kardes} G. Karde\c{s}. Nearly optimal negation bounds for monotone Boolean functions. ECCC TR26-354, 2026. \href{https://eccc.weizmann.ac.il/report/2026/354/}{Preprint}.
+\bibitem{tyomkyn} M. Tyomkyn and A. J. Uzzell. Strong Tur\'an stability. \emph{Electronic Journal of Combinatorics} 22, 2015. \href{https://arxiv.org/abs/1409.8665}{Authors' paper}.
+\bibitem{valiant} L. G. Valiant. Negation is powerless for Boolean slice functions. \emph{SIAM Journal on Computing} 15, 1986. \href{https://doi.org/10.1137/0215037}{DOI}.
+\bibitem{wegener} I. Wegener. On the complexity of slice functions. \emph{Theoretical Computer Science} 38, 55--68, 1985. \href{https://doi.org/10.1016/0304-3975(85)90209-9}{DOI}.
+\end{thebibliography}
+\end{document}
