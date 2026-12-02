@@ -171,6 +171,46 @@ theorem balanced_interface (G : Finset (Fin p × Fin q)) (t : ℕ) (ht : 0 < t)
   have hsub : 2*t-t = t := by omega
   simpa only [hsub,max_self] using connected_interface G (2*t) t ht (by omega) hc h₃
 
+/-- One fooling-set edge in every row forces one rectangle per row. The row
+stars give the converse even when the two vertex sets have different sizes. -/
+theorem cover_of_fooling_set (G : Finset (Fin p × Fin q)) (f : Fin p → Fin q)
+    (hedge : ∀ i, (i,f i) ∈ G)
+    (hcross : ∀ i j, (i,f j) ∈ G → (j,f i) ∈ G → i = j) (b : ℕ) :
+    CoverAtMost G b ↔ p ≤ b := by
+  classical
+  constructor
+  · rintro ⟨r,hr,U,V,cover⟩
+    have hdiag : ∀ i, ∃ h, i ∈ U h ∧ f i ∈ V h := fun i => (cover i _).1 (hedge i)
+    choose witness hU hV using hdiag
+    have hinj : Function.Injective witness := by
+      intro i j h
+      apply hcross
+      · exact (cover i _).2 ⟨witness i,hU i,by simpa only [h] using hV j⟩
+      · exact (cover j _).2 ⟨witness j,hU j,by simpa only [h] using hV i⟩
+    have hc := Fintype.card_le_of_injective witness hinj
+    simp only [Fintype.card_fin] at hc
+    exact hc.trans hr
+  · intro hb
+    refine ⟨p,hb,fun i => {i},fun i => Finset.univ.filter (fun j => (i,j) ∈ G),?_⟩
+    intro i j
+    simp
+
+/-- Any matching saturating the left vertices of a graph without a four-cycle
+is a full fooling set. This gives an exact interface for the entire family. -/
+theorem four_cycle_free_interface (G : Finset (Fin p × Fin q))
+    (f : Fin p ↪ Fin q) (hedge : ∀ i, (i,f i) ∈ G)
+    (h₄ : ∀ i i' j j', (i,j) ∈ G → (i,j') ∈ G → (i',j) ∈ G → (i',j') ∈ G →
+      i = i' ∨ j = j')
+    (hc : EdgeConnected G) (ht : InducedTriple G) (s k : ℕ) (hk : 0 < k) (hks : k < s) :
+    (Realizes G s k TwoMarks ↔ p ≤ max k (s-k) + 1) ∧
+    (Realizes G s k AllMarks ↔ p ≤ max k (s-k) + 1) := by
+  have hcross : ∀ i j, (i,f j) ∈ G → (j,f i) ∈ G → i = j := by
+    intro i j h₁ h₂
+    exact (h₄ i j (f i) (f j) (hedge i) h₁ h₂ (hedge j)).elim id (fun h => f.injective h)
+  have h := connected_interface G s k hk hks hc ht
+  have he := cover_of_fooling_set G f hedge hcross (max k (s-k) + 1)
+  exact ⟨h.1.trans he,h.2.trans he⟩
+
 /-- Left vertex i is joined to right vertex i and its cyclic successor. -/
 def CycleAdj {m : ℕ} (i j : Fin m) : Prop :=
   i.val = j.val ∨ j.val = i.val + 1 ∨ (i.val + 1 = m ∧ j.val = 0)
@@ -209,28 +249,15 @@ private theorem cycle_triple (m : ℕ) (hm : 5 ≤ m) : InducedTriple (cycle m) 
   intro i j
   fin_cases i <;> fin_cases j <;> simp [u,v,mem_cycle,CycleAdj] <;> omega
 
-/-- The diagonal is a fooling set. Every rectangle meets it in at most one edge,
-and the row stars attain this count. -/
 theorem cycle_cover (m b : ℕ) (hm : 3 ≤ m) : CoverAtMost (cycle m) b ↔ m ≤ b := by
-  classical
-  constructor
-  · rintro ⟨r,hr,U,V,cover⟩
-    have hdiag : ∀ i : Fin m, ∃ h, i ∈ U h ∧ i ∈ V h := fun i =>
-      (cover i i).1 (mem_cycle.mpr (Or.inl rfl))
-    choose witness hU hV using hdiag
-    have hi : Function.Injective witness := by
-      intro i j h
-      have h₁ := mem_cycle.mp ((cover i j).2 ⟨witness i,hU i,by simpa only [h] using hV j⟩)
-      have h₂ := mem_cycle.mp ((cover j i).2 ⟨witness j,hU j,by simpa only [h] using hV i⟩)
-      apply Fin.ext
-      rcases h₁ with he | he | ⟨he,hz⟩ <;> rcases h₂ with hf | hf | ⟨hf,hy⟩ <;> omega
-    have hc := Fintype.card_le_of_injective witness hi
-    simp only [Fintype.card_fin] at hc
-    exact hc.trans hr
-  · intro hb
-    refine ⟨m,hb,fun i => {i},fun i => Finset.univ.filter (fun j => (i,j) ∈ cycle m),?_⟩
-    intro i j
-    simp
+  apply cover_of_fooling_set (cycle m) id (fun i => mem_cycle.mpr (Or.inl rfl))
+  intro i j hij hji
+  have h₁ := mem_cycle.mp hij
+  have h₂ := mem_cycle.mp hji
+  change CycleAdj i j at h₁
+  change CycleAdj j i at h₂
+  apply Fin.ext
+  rcases h₁ with he | he | ⟨he,hz⟩ <;> rcases h₂ with hf | hf | ⟨hf,hy⟩ <;> omega
 
 theorem cycle_interface (m s k : ℕ) (hm : 5 ≤ m) (hk : 0 < k) (hks : k < s) :
     (Realizes (cycle m) s k TwoMarks ↔ m ≤ max k (s-k) + 1) ∧
