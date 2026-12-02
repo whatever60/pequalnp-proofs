@@ -84,6 +84,28 @@ theorem fixes_graph (I : Finset (Fin n)) (ind : Independent H I) (x : Input (Fin
     exact ⟨u,v,edge,(fixed_true H I x u).mpr (Or.inr ⟨fu,xu⟩),
       (fixed_true H I x v).mpr (Or.inr ⟨fv,xv⟩)⟩
 
+/-- Add only neighbors of anchors to extend a residual cover to the full graph. -/
+theorem extend_vertex_cover (I K : Finset (Fin n)) (d : ℕ) (deg : ∀ v, H.degree v≤d)
+    (cover : (residual H I).IsVertexCover (K : Set (Fin n))) :
+    ∃ T : Finset (Fin n), H.IsVertexCover (T : Set (Fin n)) ∧ T.card ≤ K.card+I.card*d := by
+  classical
+  let N := I.biUnion (fun a => H.neighborFinset a)
+  have memN (v : Fin n) : v∈N ↔ ∃ a∈I, H.Adj a v := by simp [N]
+  have size : N.card ≤ I.card*d := calc
+    N.card ≤ ∑ a∈I, (H.neighborFinset a).card := card_biUnion_le
+    _ ≤ ∑ _a∈I, d := sum_le_sum fun a _ => by simpa only [SimpleGraph.card_neighborFinset_eq_degree] using deg a
+    _ = _ := by simp
+  refine ⟨K∪N,?_,(card_union_le _ _).trans (Nat.add_le_add_left size _)⟩
+  intro u v adj
+  by_cases un : u∈N
+  · exact Or.inl (mem_union_right _ un)
+  by_cases vn : v∈N
+  · exact Or.inr (mem_union_right _ vn)
+  have fact : (residual H I).Adj u v := ⟨adj,
+    ⟨fun ui => vn ((memN v).mpr ⟨u,ui,adj⟩),fun a ai av => un ((memN u).mpr ⟨a,ai,av⟩)⟩,
+    ⟨fun vi => un ((memN u).mpr ⟨v,vi,adj.symm⟩),fun a ai av => vn ((memN v).mpr ⟨a,ai,av⟩)⟩⟩
+  exact (cover fact).elim (fun uK => Or.inl (mem_union_left _ uK)) (fun vK => Or.inr (mem_union_left _ vK))
+
 theorem no_four_residual (I : Finset (Fin n)) (h4 : NoFourCycle H) : NoFourCycle (residual H I) := by
   intro a b ne
   refine le_trans (card_le_card ?_) (h4 a b ne)

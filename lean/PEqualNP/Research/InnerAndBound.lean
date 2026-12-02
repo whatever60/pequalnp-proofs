@@ -1,4 +1,4 @@
-import PEqualNP.Research.RestrictedWires
+import PEqualNP.Research.ProductMerges
 import PEqualNP.Outside.L_meta_1491
 
 /-!
@@ -86,10 +86,12 @@ private theorem cross_single {G : SimpleGraph (Fin n)} [DecidableRel G.Adj] (h4 
 
 /-- The restricted graph has at most one edge per available gate, excluding
 every inner AND of the original circuit. -/
-theorem residual_bound (computes : circuitFun n R.circuit = graphFun R.graph ∅)
+theorem residual_counts (computes : circuitFun n R.circuit = graphFun R.graph ∅)
     (h4 : NoFourCycle R.graph) :
-    (residual R.graph R.anchors).edgeFinset.card + (innerAnds n R.circuit R.circuit.gates.length).card
-      ≤ R.circuit.size := by
+    ((residual R.graph R.anchors).edgeFinset.card + (innerAnds n R.circuit R.circuit.gates.length).card
+      ≤ R.circuit.size) ∧ ∀ K : Finset (Fin n), IsMinCover (residual R.graph R.anchors) K →
+      (residual R.graph R.anchors).edgeFinset.card+K.card+(innerAnds n R.circuit R.circuit.gates.length).card
+        ≤ R.circuit.size+1 := by
   classical
   let H := residual R.graph R.anchors
   let J := innerAnds n R.circuit R.circuit.gates.length
@@ -103,7 +105,7 @@ theorem residual_bound (computes : circuitFun n R.circuit = graphFun R.graph ∅
       u ∈ R.support (n+k) ↔ ∃ v ∈ (R.instr k).inputs, u ∈ R.support v := by
     simp only [R.mem_support]
     exact R.mem_tokens_sum add _
-  obtain ⟨⟨Z,hZ,edgeCount⟩,_⟩ := Outside.L_meta_1491.assemble2 n H rect R.instr
+  obtain ⟨⟨Z,hZ,edgeCount⟩,coverCount⟩ := Outside.L_meta_1491.assemble2 n H rect R.instr
     (fun k _ => R.arity k) R.back R.support (fun _ => R.input_support) realSum
     (fun k op => by simp [R.nonsum_support k op]) ∅ (by simp) R.outputProducts (opnd R.circuit)
     (fun j top => ⟨fun _ hu _ hv => R.cross_adj computes top hu hv,
@@ -141,7 +143,41 @@ theorem residual_bound (computes : circuitFun n R.circuit = graphFun R.graph ∅
     · exact (mem_filter.mp last).1
   have counted := card_le_card sub
   rw [card_union_of_disjoint tj,card_union_of_disjoint tz,card_range] at counted
-  exact (Nat.add_le_add_right edgeCount J.card).trans counted
+  refine ⟨(Nat.add_le_add_right edgeCount J.card).trans counted,?_⟩
+  intro K minimal
+  have cov := coverCount H K (fun _ _ e => SimpleGraph.mem_edgeFinset.mpr e) minimal
+  have dz : Disjoint R.productMerges Z := by
+    apply disjoint_left.mpr
+    intro k mer kz
+    obtain ⟨_,_,_,h,top,b,hb,path,_,_⟩ := hZ k kz
+    obtain ⟨prod,inProd⟩ := (R.product_merge_data mer).2.2.2
+    have token := R.tokens_below path ((mem_filter.mp inProd).2)
+    rw [Nat.add_sub_cancel' hb] at token
+    have mul := R.product_instr _ _ ((R.mem_output h).mp top)
+    exact R.operand_plain mul b prod token
+  have df : Disjoint R.productMerges ((R.outputProducts ∪ Z) ∪ J) := by
+    apply disjoint_left.mpr
+    intro k mer old
+    obtain ⟨_,notJ,add,_⟩ := R.product_merge_data mer
+    rcases mem_union.mp old with left | right
+    · rcases mem_union.mp left with top | raw
+      · have clash := (tData top).2.2.symm.trans add
+        cases clash
+      · exact disjoint_left.mp dz mer raw
+    · exact notJ right
+  have all : R.productMerges ∪ ((R.outputProducts ∪ Z) ∪ J) ⊆ range R.circuit.gates.length := by
+    intro k h
+    exact (mem_union.mp h).elim (fun m => mem_range.mpr (R.product_merge_data m).1) (fun h => sub h)
+  have budget := card_le_card all
+  rw [card_union_of_disjoint df,card_union_of_disjoint tj,card_union_of_disjoint tz,card_range] at budget
+  have extra := R.count_product_merges
+  change H.edgeFinset.card+K.card+J.card ≤ R.circuit.gates.length+1
+  omega
+
+theorem residual_bound (computes : circuitFun n R.circuit = graphFun R.graph ∅)
+    (h4 : NoFourCycle R.graph) :
+    (residual R.graph R.anchors).edgeFinset.card+(innerAnds n R.circuit R.circuit.gates.length).card
+      ≤ R.circuit.size := (R.residual_counts computes h4).1
 
 end Restricted
 
@@ -158,6 +194,35 @@ theorem edge_inner_tradeoff {n : ℕ} (G : SimpleGraph (Fin n)) (C : Circuit)
   have loss := edge_loss G I d deg
   have cost := Nat.mul_le_mul_right (d^2) bound
   change (residual G I).edgeFinset.card + (innerAnds n C C.gates.length).card ≤ C.size at budget
+  omega
+
+theorem minimum_cover_exists {n : ℕ} (G : SimpleGraph (Fin n)) : ∃ K, IsMinCover G K := by
+  classical
+  let P (s : ℕ) := ∃ K : Finset (Fin n), G.IsVertexCover (K : Set (Fin n)) ∧ K.card=s
+  have occurs : ∃ s, P s := ⟨_,univ,by simp,rfl⟩
+  obtain ⟨K,cov,size⟩ := Nat.find_spec occurs
+  refine ⟨K,cov,fun S cS => ?_⟩
+  rw [size]
+  exact Nat.find_min' occurs (show P S.card from ⟨S,cS,rfl⟩)
+
+/-- For any minimum cover, the full edge-plus-cover bound deteriorates by at most
+the loss from the neighborhoods of the independent anchors. -/
+theorem edge_cover_inner_tradeoff {n : ℕ} (G : SimpleGraph (Fin n)) (C : Circuit)
+    (ao : IsAO2 n C) (computes : circuitFun n C=graphFun G ∅) (four : NoFourCycle G)
+    (d : ℕ) (deg : ∀ v, G.degree v≤d) (K : Finset (Fin n)) (minimal : IsMinCover G K) :
+    G.edgeFinset.card+K.card+(innerAnds n C C.gates.length).card ≤
+      C.size+1+(innerAnds n C C.gates.length).card*(d^2+d) := by
+  obtain ⟨I,ind,cap,frozen,_⟩ := restrict_inner G ao
+  let R : Restricted n := ⟨G,C,I,ao,ind,frozen⟩
+  let H := residual G I
+  obtain ⟨S,minS⟩ := minimum_cover_exists H
+  have budget := (R.residual_counts computes four).2 S minS
+  change H.edgeFinset.card+S.card+(innerAnds n C C.gates.length).card ≤ C.size+1 at budget
+  have edges : G.edgeFinset.card ≤ H.edgeFinset.card+I.card*d^2 := edge_loss G I d deg
+  obtain ⟨T,cov,added⟩ := extend_vertex_cover G I S d deg minS.1
+  have Kbound := minimal.2 T cov
+  have loss := Nat.mul_le_mul_right (d^2+d) cap
+  simp only [Nat.mul_add] at loss ⊢
   omega
 
 end InnerAndRestriction
