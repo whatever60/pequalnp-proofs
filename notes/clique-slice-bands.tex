@@ -115,6 +115,26 @@ Thus $g_w\le(m+1)^w(s+2m^2+6)$. The gate count, including constants and zero-gat
 
 Evaluating the slice circuits on modified inputs matters even for triangles. On five vertices let $G$ consist of a triangle and a disjoint edge. Let $H$ be $K_{2,3}$ with one edge deleted. Both produce $(S_4,S_5)=(1,0)$, and the triangle answers differ. Thus no function of those two output bits recovers the answer on both weights. The witnesses pass the exact formal statement of \id{L-meta-123369}.
 
+\subsection{Two easy endpoint slices can be jointly hard}\label{sec:endpoints}
+\begin{theorem}\label{th:twoorbits}
+For infinitely many $v$ there are $k$ and two explicit interior weights
+\[
+        a=\binom k2+1,\qquad b=T(v,k-1)
+\]
+whose unrestricted extended CLIQUE slices both have polynomial-size monotone circuits. On their two exact weights together, every monotone circuit needs $\exp(\Omega((v/\log v)^{1/5}))$ gates. It suffices to require acceptance of every copy of a $k$-clique plus a disjoint edge and isolated vertices, and rejection of every copy of the balanced Tur\'an graph $T_{v,k-1}$.
+\end{theorem}
+\begin{proof}
+Take the clique against coloring parameters of Alon and Boppana's Theorem~3.9. On $N$ vertices, $k=\Theta((N/\log N)^{2/3})$ at their stated choice, separating the isolated $k$-cliques from all complete $(k-1)$-partite graphs requires $\exp(\Omega((N/\log N)^{1/3}))$ monotone gates. The authors explicitly record the promise version in their final remarks \cite{alon}.
+
+Put $r=k-1$, $q=N+2$ and $v=rq$. Embed the source graph, add one fixed disjoint edge and fill with isolated vertices. On every source positive test the image is one of the specified $a$-edge graphs. On a source negative test extend its coloring to the fixed edge by using two distinct colors. Each of the $r$ color classes so far has at most $q$ vertices. Fill the classes to size $q$ with the remaining isolated vertices, then add all edges between classes. The resulting supergraph is a balanced $T_{v,r}$ of weight $b$. A monotone separator that rejects this supergraph rejects the original image. The embedding only substitutes input bits and constants. Since $v=\Theta(N^{5/3}/(\log N)^{2/3})$, the transferred bound has the claimed exponent.
+
+At weight $a$, Theorem~\ref{thm:sparse} applies with $t=1$ because $2a=k(k-1)+2\le(k+1)(k-1)$. Standard positive thresholds extend the result to reject below $a$ and accept above it. At weight $b$, Tur\'an's equality case says that a no-instance is precisely a balanced complete $r$-partite graph. Its complement is a union of $r$ disjoint cliques of size $q$, a polynomial-time test. Valiant's single-weight simulation gives a polynomial-size positive extended slice; the companion stability bound \cite{turan} also works on an entire neighborhood of $b$. Both weights satisfy the strict interior hypotheses.
+\end{proof}
+
+Thus supplying only the endpoint slices makes the OpenGoat implication false even on unrestricted graphs. Both endpoints have adjacent easy strips: Theorem~\ref{thm:sparse} allows $t=O(\log v)$ at the lower end and the stability theorem allows every fixed multiple of $q$ at the upper end. A circuit required on the union of these strips inherits the lower bound. The actual hypothesis of \id{L-meta-123075} supplies the intervening layers as well.
+
+There is an exact way to express what that extra information must accomplish. For each $i<j$ in the interval seek a positive circuit accepting \emph{all} yes-inputs at $i$ and rejecting \emph{all} no-inputs at $j$. Nothing else is prescribed. If each such separator $C_{ij}$ has size at most $L$ and each slice $S_i$ has size at most $s$, one circuit of size $O((b-a+1)^2(L+s+1))$ computes the entire band. Set $C_{ij}=S_i$ for $i\ge j$ and form $\bigvee_i\bigwedge_j C_{ij}$. The row of a yes-input's weight accepts, and the column of a no-input's weight rejects in every row. Conversely any band circuit supplies every separator. Thus the full gluing statement is equivalent, up to polynomial overhead, to obtaining these cross-weight separators when all the intervening slices are supplied. Theorem~\ref{th:twoorbits} isolates one pair for which endpoints alone cannot do so.
+
 \section{One exact layer under a nonuniform hypothesis}
 
 Given an $n$-vertex graph $G$ and an $r$-clique target, choose $p$ with $p+r>n$. Add a clique of $p$ vertices complete to $G$ and, disjointly, a copy of its complement $\overline G$. For $2\le r\le n$, the new instance has parameters
@@ -231,6 +251,7 @@ The exact desk statements for \id{L-meta-123369} and \id{L-meta-123370} passed t
 \bibitem{fischer} M. J. Fischer. The complexity of negation-limited networks. \emph{Automata Theory and Formal Languages}, 1975. \href{https://publications.csail.mit.edu/lcs/pubs/pdf/MIT-LCS-TM-065.pdf}{Author's technical memorandum}.
 \bibitem{gls} M. Gr\"otschel, L. Lov\'asz and A. Schrijver. The ellipsoid method and its consequences in combinatorial optimization. \emph{Combinatorica} 1, 169--197, 1981. \href{https://doi.org/10.1007/BF02579273}{DOI}.
 \bibitem{ipz} R. Impagliazzo, R. Paturi and F. Zane. Which problems have strongly exponential complexity? \emph{Journal of Computer and System Sciences} 63, 512--530, 2001. \href{https://cseweb.ucsd.edu/~paturi/myPapers/pubs/ImpagliazzoPaturiZane_2001_jcss.pdf}{Authors' paper}.
+\bibitem{turan} Companion note. \href{https://github.com/whatever60/pequalnp-proofs/blob/research/slice-gluing/notes/turan-band-circuits.tex}{Monotone clique circuits from extremal graph stability}. December 2026.
 \bibitem{half} Companion note. \href{https://github.com/whatever60/pequalnp-proofs/blob/research/slice-gluing/notes/dense-half-clique.tex}{Half-clique just below the Tur\'an threshold}. December 2026.
 \bibitem{kardes} G. Karde\c{s}. Nearly optimal negation bounds for monotone Boolean functions. ECCC TR26-354, 2026. \href{https://eccc.weizmann.ac.il/report/2026/354/}{Preprint}.
 \bibitem{tyomkyn} M. Tyomkyn and A. J. Uzzell. Strong Tur\'an stability. \emph{Electronic Journal of Combinatorics} 22, 2015. \href{https://arxiv.org/abs/1409.8665}{Authors' paper}.

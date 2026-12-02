@@ -169,6 +169,48 @@ All vertices of $Z$ are retained by the local-minimum test. In each ordinary lig
 \end{proof}
 For $q\ge10^4(C+1)$ every no-input in the original edge-count band has a partition satisfying this theorem with $2C$ in place of $C$. This follows from the edit and imbalance bounds in Section~1, including $n_i\le q+1+2\sqrt{Cq}$. To obtain the same size bound on the unrestricted band it remains to handle yes-inputs with no such partition. The anchored examples in Theorem~\ref{th:monolower} already have a public balanced partition and show that an exponent linear in $C$ on the $(q+1)$ factor is necessary in general (even allowing an arbitrary fixed polynomial in $n$).
 
+\paragraph{A fixed layer separating decisions from monotone witnesses.}
+A monotone vertex-valued witness is a map $F$ whose selected vertex bits are monotone in the present edges and always give a clique. Any such map on the full graph cube is dominated by a fixed tournament rule. At the graph with only $uv$ missing, at least one of $u,v$ is unselected. Designate one such endpoint to require $uv$. Monotonicity forces it to be unselected on every graph missing $uv$. Doing this for every unordered pair gives a tournament in which selecting $v$ requires every edge designated to $v$. On a uniformly relabelled graph the retention probability of a vertex of conflict degree $d$ under any tournament rule is at most $1/(d+1)$, since in each set of $d+1$ tournament vertices at most one can avoid all those requirements. A transitive tournament attains equality. Thus the Caro--Wei mean is optimal for a single globally sound monotone witness averaged over relabellings.
+
+Even at one fixed weight, $q^k$ such maps can be necessary while the decision circuit is linear. Take $k$ normal conflict cliques of size $q$ and the usual anchor $K_q-ab$. Join $a$ to exactly the disallowed states in each normal part. At the permissive corner of this port subcube a valid clique can use at most one vertex of each normal part. Monotonicity fixes this one possible vertex for each part throughout the subcube. When there is exactly one allowed state per part, a maximum witness must use every allowed state and both anchors. Each witness map therefore succeeds on at most one of the $q^k$ choices. These graphs all have deficit $k(q-1)-1$ and form one isomorphism class. On the full port subcube, including cases with an empty part, detection is simply an AND of $k$ ORs of $q$ positive port bits. Soundness of the vertex set is used at the permissive corner. These statements about witness maps and the tuple lower bound are checked in \lean{MonotoneCliqueWitness}.
+
+\subsection{Forcing a few members of an independent set}
+Write $N[T]=\bigcup_{v\in T}N_H[v]$. Let $X$ denote the number retained by the order test. For an independent $T$ and $0<\tau<1$ require all its vertices to have priority below $\tau$ and all of $N[T]\setminus T$ to have priority above $\tau$. These conditions on separate independent priorities have probability
+\[
+            \tau^{|T|}(1-\tau)^{|N[T]|-|T|}.
+\]
+Conditionally every member of $T$ is retained. A vertex $u\notin N[T]$ still has its original uniform priority, and each of its neighbors has an unchanged priority or one conditioned to be later. Coupling the latter with $\tau+(1-\tau)U$ for uniform $U$ shows that its conditional chance of retention is at least $1/a_u$. Consequently
+\begin{equation}\label{eq:forced}
+     \mathbb E[X\mid\text{priority conditions}]\ \ge\ |T|+\sum_{u\notin N[T]}1/a_u .
+\end{equation}
+
+\begin{theorem}\label{th:maxdegree}
+Fix $D\ge1$ and $r<n$, and put $m=\max(0,rD-n)$. On every conflict graph of maximum degree at most $D-1$, one positive clique circuit obtained from fixed orders has size $(4D)^{2(m+1)}n^{O(1)}$ for target $r+1$ (it suffices to take $D\le n$). This bound applies at every edge count.
+\end{theorem}
+\begin{proof}
+If $rD<n$, the unconditional mean is at least $n/D\ge r+1/D$. Otherwise take an independent set $S$ of size $r+1$. Give each $s\in S$ exactly $D$ slots mapping onto $N[s]$, repeating a neighbor when needed. The number of slots minus the number of distinct images is at least $D(r+1)-n\ge m+1$. Designate one slot per image as its representative, and choose $m+1$ other slots. Include the representative of each chosen image. This uses at most $2(m+1)$ slots and has at least $m+1$ duplicates. Let $T\subseteq S$ consist of their owners. Restoring all their slots preserves this deficit, since one new slot adds at most one image. Thus
+\[
+          |T|\le2(m+1),\qquad D|T|-|N[T]|\ge m+1 .
+\]
+Use $\tau=1/(2D)$. Since $|N[T]|\le D|T|$ and $(1-1/(2D))^D\ge1/2$, the priority conditions have probability at least $(4D)^{-|T|}$. Equation~\eqref{eq:forced} gives conditional mean at least $|T|+(n-|N[T]|)/D\ge r+1/D$. As $0\le X\le n$, the conditional probability of retaining at least $r+1$ vertices is at least $1/(nD)$. The same estimate without conditioning handles $rD<n$. The union bound over graphs gives the stated circuit.
+\end{proof}
+The parameter records how far the target lies above the elementary independence bound $n/D$. Dvo\v{r}\'ak and Lidick\'y obtained an ordinary kernel for a related above-guarantee problem using Brooks's stronger bound under a clique-number hypothesis \cite{dl}. Here the witness feeds a monotone circuit in the edge bits of $G$ and every test is sound on arbitrary graphs.
+
+\begin{corollary}\label{cor:regular}
+Across the entire Tur\'an band, all conflict graphs whose connected components are individually regular admit one positive circuit of size $(q+1)^{O(C+1)}n^{O(1)}$. Different components may have different degrees. The circuit receives the original graph bits alone.
+\end{corollary}
+\begin{proof}
+Use the positive test $W(H)>r$, then suppose $W\le r$. Recall $r-W\le 2C/(q+1)$ and the sum of the closed degrees $a_u>2(q+1)$ is at most $8Cq$. Regularity within components means these high vertices form whole components, with at most $4C$ vertices altogether.
+
+For an independent set $T$ put $k_T(u)=|N[u]\cap T|$ and $\Delta(T)=|T|-\sum_{u\in N[T]}1/a_u$. Inside a regular component $\sum_{u\in N[v]}1/a_u=1$ for each $v$. Double-counting gives the exact formula
+\[
+                \Delta(T)=\sum_u (k_T(u)-1)_+/a_u .
+\]
+In particular $\Delta$ is nonnegative and nondecreasing under inclusion. Fix an independent set $S$ of size $r+1$. Then $\Delta(S)\ge r+1-W$. Begin $T$ with $S$ in all high components. If necessary add vertices of $S$ in the other components until $\Delta(T)\ge r-W+1/(2(q+1))$, as follows. In each nonempty fiber $N[u]\cap S$ designate one representative. Each remaining incidence in that fiber is a unit worth $1/a_u\ge1/(2(q+1))$. Select distinct units until their sum together with the contribution already in the high components reaches the desired amount. At most $4C+2$ units suffice by the bound on $r-W$, and enough are available by the bound on $\Delta(S)$. Add the endpoint and representative of each chosen unit. Even if a fiber is used repeatedly, its number of duplicates is at least its number of chosen units. This proves the required gain with $|T|=O(C+1)$. Its neighborhood lies in the union of the high components and the closed neighborhoods of the added low vertices, hence $|N[T]|=O((C+1)(q+1))$.
+
+Use $\tau=1/(4(q+1))$ in \eqref{eq:forced}. The conditioning event has probability $(q+1)^{-O(C+1)}$, and its conditional mean is at least $W+\Delta(T)\ge r+1/(2(q+1))$. A polynomial factor for the probability of gaining one integer vertex and a union bound again suffice.
+\end{proof}
+
 \section{A sharp change at unbounded normalized deficit}
 \begin{theorem}\label{th:monolower}
 For each fixed $k\ge3$ there are arbitrarily large orders $n$ and an interval inside $e(G)\ge T(n,r)-(k+1)q$ where simultaneous monotone detection requires $n^{\Omega(k)}$ gates. The absolute constant in this exponent is independent of $k$, and the width of the interval is at most $q$. Consequently, for every nondecreasing function $g(n)\to\infty$, some family of bands inside $e(G)\ge T(n,r)-g(n)q$ requires superpolynomial simultaneous monotone size.
@@ -221,7 +263,7 @@ The same construction gives a sharper unconditional bound for constant part size
 Apply the Harnik--Raz function with its $O(m\log^3(2m))$-size verifier and $\exp(\Omega(\sqrt m/\log m))$ monotone lower bound as in \cite[Corollary 5.2]{half} and \cite{ckr}. At every fixed $q\ge3$, for every $\epsilon>0$, choosing $p=2^{\lceil m^{1/(2+\epsilon/2)}\rceil}$ gives unconditionally superpolynomial simultaneous size on a band with $C=O((\log n)^{2+\epsilon})$. The width of the image in absolute edge counts is exactly $m$. The hypothesis on sparse SAT in the preceding paragraph concerns a single predetermined weight.
 
 \section*{Machine verification}
-\lean{TuranStablePartition} checks the greedy partition inequality underlying F\"uredi's estimate. \lean{TuranStabilityArithmetic} checks the edit and class-size bounds. \lean{TuranDegreeRails} checks the reciprocal identity, the high-degree count and mass bounds and the separation of the two neighborhood tests. \lean{TuranTransversal} and \lean{TuranIndependentExtension} check the avoidance and extension arguments. \lean{TuranCertificate} checks the equivalence relation, the root count and the final bound for independent sets. \lean{TuranOrderExchange} checks how many vertices a rearrangement gains on an induced three-vertex path and that the status outside the path is preserved. \lean{TuranOrderCore} checks that vertices outside isolated cliques lie on such paths and that prioritizing the chosen independent vertices in these components suffices.
+\lean{TuranStablePartition} checks the greedy partition inequality underlying F\"uredi's estimate. \lean{TuranStabilityArithmetic} checks the edit and class-size bounds. \lean{TuranDegreeRails} checks the reciprocal identity, the high-degree count and mass bounds and the separation of the two neighborhood tests. \lean{TuranTransversal} and \lean{TuranIndependentExtension} check the avoidance and extension arguments. \lean{TuranCertificate} checks the equivalence relation, the root count and the final bound for independent sets. \lean{TuranOrderExchange} checks how many vertices a rearrangement gains on an induced three-vertex path and that the status outside the path is preserved. \lean{TuranOrderCore} checks that vertices outside isolated cliques lie on such paths and that prioritizing the chosen independent vertices in these components suffices. \lean{TuranOverlap} checks the small collision witness that gives Theorem~\ref{th:maxdegree}.
 
 \lean{TuranAnchor} checks the clique projection and its saturation argument. \lean{TuranAnchorSize} checks the edge accounting for arbitrary admissible conflict pairs. \lean{TuranAnchorSat} checks the satisfiability equivalence for the occurrence construction. The asymptotic circuit assembly, random-order bounds and use of published circuit lower bounds are proved in the text.
 
@@ -229,6 +271,7 @@ Apply the Harnik--Raz function with its $O(m\log^3(2m))$-size verifier and $\exp
 \bibitem{ab} N. Alon and R. B. Boppana. The monotone circuit complexity of Boolean functions. \emph{Combinatorica} 7 (1987), 1--22. \href{https://web.math.princeton.edu/~nalon/PDFS/Publications/The%20monotone%20circuit%20complexity%20of%20Boolean%20functions.pdf}{Authors' paper}.
 \bibitem{bm} J. B\l asiok and L. Meierh\"ofer. Hardness of clique approximation for monotone circuits. \emph{CCC 2025}, Article 4. \href{https://doi.org/10.4230/LIPIcs.CCC.2025.4}{Article}.
 \bibitem{ckr} B. Cavalar, M. Kumar and B. Rossman. Monotone circuit lower bounds from robust sunflowers. \emph{Algorithmica} 84 (2022). \href{https://arxiv.org/abs/2012.03883}{Authors' paper}.
+\bibitem{dl} Z. Dvo\v{r}\'ak and B. Lidick\'y. Independent sets near the lower bound in bounded degree graphs. \emph{STACS 2017}, Article 28. \href{https://doi.org/10.4230/LIPIcs.STACS.2017.28}{Article}.
 \bibitem{furedi} Z. F\"uredi. A proof of the stability of extremal graphs, Simonovits' stability from Szemer\'edi's regularity. \emph{J. Combin. Theory Ser. B} 115 (2015), 66--71. \href{https://arxiv.org/abs/1501.03129}{Author's paper}.
 \bibitem{tu} M. Tyomkyn and A. J. Uzzell. Strong Tur\'an stability. \emph{Electronic J. Combin.} 22 (2015). \href{https://arxiv.org/abs/1409.8665}{Authors' paper}.
 \bibitem{valiant} L. G. Valiant. Negation is powerless for Boolean slice functions. \emph{SIAM J. Comput.} 15 (1986), 531--535. \href{https://doi.org/10.1137/0215037}{Article}.
