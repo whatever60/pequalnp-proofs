@@ -1,0 +1,144 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,mathtools,microtype,booktabs}
+\usepackage[margin=1.03in]{geometry}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\newtheorem{theorem}{Theorem}[section]\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\NP}{\mathsf{NP}}\newcommand{\PP}{\mathsf{P}/\mathrm{poly}}
+\newcommand{\F}{\mathbb F}\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\lean}[1]{\href{https://github.com/whatever60/pequalnp-proofs/blob/research/slice-gluing/lean/PEqualNP/Research/#1.lean}{\texttt{#1}}}
+\newcommand{\id}{\href{https://pequalnp.com/lemma\#L-meta-115538}{\texttt{L-meta-115538}}}
+\title{Half-clique just below the Tur\'an threshold}
+\author{Research on OpenGoat \id}
+\date{2 December 2026}
+\setlength{\emergencystretch}{3em}
+\begin{document}\maketitle
+\begin{abstract}
+On $V=2k$ vertices, consider an exact graph layer with $k+t$ missing edges. We give one predetermined family of such layers whose extended clique functions have polynomial-size monotone circuits exactly when $\NP\subseteq\PP$. The construction works at $t=O(V^\epsilon)$ for every fixed $\epsilon>0$. Every layer with $t=O(\log V)$ has polynomial-size circuits. For the explicit family, polynomial threshold degree is between $t/2$ and $2t$. Standard Boolean sum-of-squares refutation degree has worst-case order $t$, even when the complement has maximum degree three and the maximum clique falls short by a constant times $t$. The latter conclusion uses boundary-expanding parity systems. These degree results give unconditional tests that any proposed circuit lower-bound method on these layers must go beyond.
+\end{abstract}
+
+\section{One family, with a specified weight at every length}
+Let $H=\overline G$ be the graph of missing edges, $h=|E(H)|$, and $V=2k$. A $k$-clique in $G$ is an independent set of size $k$ in $H$, equivalently a vertex cover of $H$ of size at most $k$. For a fixed $h_0$ define the total monotone function $S_{V,k,h_0}$ in the \emph{present}-edge bits. It returns one for $h<h_0$, tests clique for $h=h_0$, and returns zero for $h>h_0$. For $k\ge3$, the Tur\'an graph with $k-1$ parts on $2k$ vertices has two parts of size three and $k-3$ parts of size two. Thus the first possible no-instance in decreasing order of present-edge count has $k+3$ missing edges.
+
+For an integer $M\ge1$ and nonnegative $p$ set
+\begin{equation}\label{eq:family}
+ V=20M+2p,\qquad k=10M+p,\qquad t=14M,\qquad h_0=k+t.
+\end{equation}
+For fixed $b\ge1$ integer, take $p=M^b$ and denote the resulting total function by $S_{M,b}$. Its edge-count layer lies exactly $14M-3$ present edges below the Tur\'an maximum for a no-instance.
+
+\begin{theorem}\label{th:equiv}
+For every fixed $b\ge1$, the family $(S_{M,b})_{M\ge1}$ has polynomial-size monotone circuits if and only if $\NP\subseteq\PP$. The hard direction already holds on complements of maximum degree three that agree with a fixed matching outside $20M$ vertices.
+\end{theorem}
+\begin{proof}
+Begin with a formula having $M$ clauses of three literal occurrences each. Repeat literals in a short nonempty clause, and handle an empty clause or the empty formula separately. Duplicate every clause. Every occurring variable now has $d\ge2$ occurrences. Following the bounded-degree vertex-cover construction of Garey, Johnson and Stockmeyer \cite{gjs}, make a $2d$-cycle for it. At each occurrence there is a false and a true vertex joined by an edge, and the true vertex conflicts with the false vertex at the next occurrence. For each clause add a triangle. Connect its three vertices to the incompatible states at their respective variable occurrences. All degrees are at most three. A set occupying all variable positions must alternate consistently around each cycle, and one additional vertex per triangle is possible precisely when the associated truth assignment satisfies every clause.
+
+There are $6M$ occurrence pairs, so the variable cycles have $12M$ vertices and $12M$ edges altogether. The triangles have $6M$ vertices and $6M$ internal edges. Their $6M$ edges to variables bring the total to $24M$. The maximum independent-set size is at most $8M$, attained exactly for satisfiable formulas. Add $2M$ isolated vertices and then $p$ independent edges. This produces exactly \eqref{eq:family}. Outside the $20M$ core vertices only the matching remains. Even inside the core, switching to an arbitrary perfect matching takes at most $24M+10M$ edge edits.
+
+The parameters depend on the clause count alone. A polynomial circuit for each target at these parameters composes with the polynomial-time construction to give polynomial-size circuits for $3$-SAT. For an ordinary encoding of a fixed input length, all possible clause counts occur among polynomially many values, so their circuits may be combined by a selector. Conversely, if $\NP\subseteq\PP$, clique has polynomial-size ordinary circuits. On a layer with exactly $L$ present edges, $\neg x_i$ equals the positive threshold testing whether the other bits contain at least $L$ ones. Compute each gate and its dual, use these thresholds at negated inputs, then put a weight-$L$ threshold below the output by AND and a weight-$(L+1)$ threshold above it by OR. All sizes are polynomial. This is the slice simulation of Berkowitz and Valiant \cite{valiant}.
+\end{proof}
+In particular, proving a superpolynomial size bound for this specific unrestricted monotone circuit family would separate $\NP$ from $\PP$, and hence $\mathsf P$ from $\NP$. A method which works only under a symmetry, depth, or degree limitation needs a further transfer to make that deduction.
+
+\section{The easy side and the logarithmic boundary}
+\begin{lemma}\label{lem:core}
+If $h=k+t$, either $H$ has a cover of size $k$ or there is a set $W$ of fewer than $6t$ vertices such that every edge outside $H[W]$ is an isolated matching edge. The decision is equivalent to
+$\tau(H[W])+|E(H-W)|\le k$ in the latter case.
+\end{lemma}
+\begin{proof}
+Greedily remove pairs of incident edges until the remaining edges form a matching. Write $r$ for the number of pairs. Choosing one common endpoint per pair and one endpoint per remaining edge gives a cover of size at most $h-r$. Otherwise $r<t$. Let $X$ be the endpoints of the removed edges, so $|X|\le3r$. Adjoin to $X$ all its partners in the remaining matching to obtain $W$. At most $|X|$ vertices were added. A remaining edge touching $W$ lies wholly inside it. All other remaining edges are disjoint from $W$ and from one another, which proves the formula.
+\end{proof}
+The greedy computation and then exhaustive decision just on $W$ take $2^{6t}\poly(V)$ time, including for $t=0$ by the first case. The fixed-weight simulation gives extended monotone circuits of size $2^{O(t)}\poly(V)$. Thus every exact slice in this regime is easy when $t=O(\log V)$.
+
+For a sharper conditional location, assume the \emph{nonuniform sparse exponential-time hypothesis} that the corresponding sparse $3$-SAT instances with $M$ clauses have no $2^{o(M)}$-size ordinary circuits. The hypothesis concerns circuits. The usual sparsification result is due to Impagliazzo, Paturi and Zane \cite{ipz}. Given a nondecreasing unbounded function $g:\mathbb N\to[1,\infty)$, take $z$ to be the least integer at least $\sqrt M$ satisfying $zg(z)\ge14M$. For each $\epsilon>0$, $z\le\lceil\epsilon M\rceil$ eventually, so $z=o(M)$. Put $p=2^z$ in \eqref{eq:family}. Then $t\le\lceil\log_2 V\rceil g(\lceil\log_2 V\rceil)$. Polynomial-size target circuits at every length would give $2^{o(M)}$-size sparse satisfiability circuits. The oversized padding is fixed advice and the construction uses $2^{O(z)}\poly(M)$ gates. This locates hard individual layers conditionally within any specified unbounded factor above the logarithmic scale.
+
+\section{Sign degree and two isomorphism types}
+Let $\deg_\pm f$ denote the minimum degree of a real polynomial which is positive on yes-inputs and negative on no-inputs. Replacing each bit by its complement preserves this degree.
+
+\begin{lemma}\label{lem:witness}
+For any finite family of nonempty sets $H$, if $|H|-\tau(H)\ge t$, some $F\subseteq H$ with $|F|\le2t$ has $|F|-\tau(F)\ge t$. The converse also holds.
+\end{lemma}
+\begin{proof}
+Assign each member of $H$ to one of its chosen cover elements. A nonempty group of $a$ sets assigned to the same element contributes a saving of $a-1$. Trim groups of size at least two until their total saving is exactly $t$. This is possible by using full groups until the last one and truncating that group. At most $t$ groups are used, hence at most $2t$ sets. Conversely, a cover of $F$ extends by adding one representative of each member of $H\setminus F$. For $t=0$ take $F=\varnothing$.
+\end{proof}
+\begin{theorem}\label{th:degree}
+Every total slice $S_{2k,k,k+t}$ has $\deg_\pm\le\max(1,2t)$. On the family \eqref{eq:family}, for every $p\ge0$ and $M\ge1$, its sign degree is at least $7M=t/2$. When $p=M^b$ with $b\ge2$ and $M$ is sufficiently large, it is at least $t-1$ even on a promise of two unlabelled graphs whose complements have maximum degree two.
+\end{theorem}
+\begin{proof}
+Let $y_e$ be the missing-edge bit. For every possible set $F$ in Lemma~\ref{lem:witness} with its saving at least $t$, include the squarefree monomial $\prod_{e\in F}y_e$. Their sum $W$ is positive exactly when such a witness occurs. If $N$ monomials are included, then
+\[
+ 2W-1+(2N+2)\bigl(h_0-\textstyle\sum_e y_e\bigr)
+\]
+has the required sign everywhere. The linear term dominates off the prescribed layer.
+
+For the lower bound put $m=7M$ cyclic layers of two states each in $G$. Inside a layer no edge is present. Consecutive layers are joined by the perfect matching specified by one input bit, choosing the identity or the transposition. All other layer pairs are completely joined. The complement is cubic with $3m$ edges, the threshold is $m$, and a clique of size $m$ must choose a consistent state around the cycle. It exists exactly for even parity of the $m$ bits. Add $3M+p$ disjoint matching edges in the complement. This gives \eqref{eq:family} and preserves the answer. Every edge bit of the image is a constant, an input bit, or its complement. Independently changing state names at each layer puts every matching except the closing one into identity form, so there are just two unlabelled graph types in this promise.
+
+For the stronger version take $m=t-1$ odd. In $H$ retain only the perfect matchings between consecutive two-state layers. Their union consists of two odd $m$-cycles if the product is the identity, and one even $2m$-cycle otherwise. The independent-set sizes are $m-1$ and $m$. This has surplus $m$; adding $K_3$ together with an isolated vertex increases surplus by one and independent number by two, preserving the half threshold. Fill the remaining even number of vertices by a matching. For $b\ge2$ the space condition $20M+2M^b\ge 2(14M-1)+4$ holds eventually.
+
+On $\{0,1\}^m$ every monomial of degree less than $m$ has zero correlation with parity, by pairing assignments that differ at an unused position. The same holds for their real linear combinations. A polynomial having the sign of parity has strictly positive signed correlation, giving both lower bounds.
+\end{proof}
+The upper bound controls degree. Its sum may have exponentially many monomials. On the two-cycle promise one can detect parity ordinarily by finding the cycle lengths.
+
+\section{Bounded depth on the same fixed family}
+The reduction in Theorem~\ref{th:equiv} also transfers fixed-width branching programs by literal projections. For $m$ input-reading steps and $q$ states, use variables $z_i$ forced to their input values by unit clauses, and variables $s_{i,a}$ for the program states. Assert a unit clause for the start state. For each instruction, state $a$, and bit $c$, add the three-literal implication
+\[
+ s_{i-1,a}\ \land\ (z_i=c)\quad\Longrightarrow\quad s_{i,\delta_i(a,c)} .
+\]
+Forbid all final rejecting states by unit clauses. Unit clauses are represented by three identical occurrences. These clauses force the actual deterministic path. When its endpoint accepts, the bit assignment marking just that path satisfies the formula. The incidence graph of the CNF is fixed, and only the signs of input-forcing unit clauses depend on the input. Every edge of the final graph is therefore a literal or constant. Tautological clauses allow the exact original number of clauses to be increased to any required $M$. For instance, the cyclic $q$-state addition program recognizes $\mathrm{MOD}_q$ with $(2q+1)m+q$ clauses when only zero accepts.
+
+For every prime $p_0$ and fixed depth $d$, choose $q=2$ for odd $p_0$ and $q=3$ for $p_0=2$. Smolensky's lower bound transfers a size $\exp(\Omega_d(t^{1/(2d)}))$ to depth-$d$ $\mathrm{AC}^0[p_0]$ circuits for all sufficiently large $M$, with a constant that may also depend on $p_0$ \cite{smol}. Input literals use the usual free input negations. For plain $\mathrm{AC}^0$, the direct parity construction permits H{\aa}stad's parity bound \cite{hastad}. At width five Barrington's theorem yields hardness for nonuniform $\mathrm{NC}^1$ under these projections \cite{barr}. All these reductions use subcubic complements.
+
+\section{A tight sum-of-squares barrier}
+Use the usual real Boolean independence formulation for $H$. Its equalities are $x_v^2=x_v$ and $x_ux_v=0$ for $uv\in E(H)$, and its proposed lower bound is $\sum_v x_v\ge k$. Degree counts the total polynomial degree of each term in a sum-of-squares (SoS) derivation.
+
+\begin{theorem}\label{th:sos}
+Every no-instance at $h=k+t$ has an SoS refutation of degree $O(t+1)$. For every $b\ge1$, on infinitely many of the exact layers $S_{M,b}$ there exist graphs with subcubic complement and $\omega(G)\le k-t/21504$ for which the formulation requires degree $\Omega(t)$. These graphs are in the images of the same bounded-degree SAT reduction used in Theorem~\ref{th:equiv}.
+\end{theorem}
+\begin{proof}[Upper bound]
+Use the core $W$ of Lemma~\ref{lem:core}. An isolated matching edge gives $1-x_u-x_v\ge0$ in degree two: modulo the equalities it equals its square. Similarly $1-x_v$ bounds an isolated vertex. On $W$, interpolate over its Boolean assignments. Each assignment has a multilinear indicator, idempotent modulo the Boolean equalities. On a legal assignment the slack $\alpha(H[W])-\sum_{v\in W}x_v$ is nonnegative. Use its square root times the assignment indicator as a square. Each illegal assignment indicator is a multiple of a violated edge product. This proves the core upper bound in degree at most $2|W|+2$, including the Boolean multilinear reductions. Adding the component bounds gives $\sum x_v\le\alpha(H)<k$, hence a refutation.
+\end{proof}
+
+For the lower bound we give details of the local parity argument, following Grigoriev and Schoenebeck \cite{grig,schoen}. This also identifies the part of their method that survives degree and density calibration.
+
+\begin{lemma}\label{lem:exp}
+For every sufficiently large multiple $m$ of six there is a $3$-XOR system with $m$ checks on $m/2$ variables, every variable in six checks, such that every truth assignment violates at least $m/16$ checks. For some absolute $\alpha>0$, every set $U$ of at most $\alpha m$ checks has odd-incidence boundary $|\partial U|\ge |U|/2$.
+\end{lemma}
+\begin{proof}
+Make three disjoint groups of $m/6$ variables. In each group partition the $m$ checks uniformly at random into labelled blocks of six, independently across groups, and join each check to its three assigned variables. A nonempty set of $s$ checks whose neighborhood has size at most $r=\lfloor7s/4\rfloor$ lies in some such set of $r$ variables. If that set has $r_i$ in the $i$th group, sampling without replacement bounds its probability for fixed checks by $\prod_i(6r_i/m)^s\le (2r/m)^{3s}$. The union bound is at most
+\[
+ {m\choose s}{m/2\choose r}(2r/m)^{3s}
+ \ \le\ [C(s/m)^{1/4}]^s
+\]
+for an absolute $C$ and $s\le\alpha m$, taking $\alpha$ small. To see the exponent, use $s\le r\le7s/4$ and $\binom Nk\le(eN/k)^k$. Sum first up to $\sqrt m$, then from $\sqrt m$ to $\alpha m$, choosing $C\alpha^{1/4}<1/2$. The total tends to zero. Among $N$ neighbors of $s$ checks, at least $2N-3s$ have odd incidence, by counting the $3s$ incidences, so the expansion follows.
+
+Choose the $m$ right-hand sides independently and uniformly. For any fixed variable assignment its syndrome is fixed. By the binary entropy bound the chance that \emph{some} assignment violates at most $m/16$ checks is at most $2^{m(1/2+H_2(1/16)-1)}=o(1)$. This proves simultaneous existence.
+\end{proof}
+
+\begin{lemma}\label{lem:mom}
+Write $b_c\in\{-1,+1\}$ for the charge of check $c$. For $d\ge1$ and $20d\le\alpha m$, the system $z_i^2=1$, $\prod_{i\in c}z_i=b_c$ has a degree-$2d$ pseudoexpectation.
+\end{lemma}
+\begin{proof}
+Reduce a monomial to $\chi_A=\prod_{i\in A}z_i$ and put $m(A)=\prod_{c\in U} b_c$ if $\partial U=A$ for a set of at most $10d$ checks, and zero if there is no such set. Two witnesses have symmetric difference of size at most $20d$ and zero boundary, so expansion identifies them. If $|A|\le2d$, its witness has size at most $4d$. Toggling one check therefore gives $m(A\triangle c)=b_c m(A)$ whenever both moments have degree at most $2d$. The reverse toggle handles a zero moment. Also $m(\varnothing)=1$.
+
+For indices $|A|,|B|\le d$, declare them related when $A\triangle B$ has a small witness. Two successive witnesses have total size at most $8d$; their symmetric difference proves transitivity and multiplies their charge signs. In each class the matrix $m(A\triangle B)$ therefore has entries $s_A s_B$ for signs obtained relative to one representative; entries between classes vanish. This Gram matrix is positive semidefinite. Linear extension of the moments gives positivity on squares and annihilates the required equation multiples within degree.
+\end{proof}
+
+\begin{proof}[Lower bound and gap]
+Replace each XOR check by the four three-literal clauses which forbid the four wrong sign tuples. This gives $M=4m$ clauses and hence $t=56m$. After duplication each variable has $48$ literal occurrences. Given any independent set in the SAT core, let $u$ be the number of unoccupied variable slots and $q$ the number of unoccupied clause triangles. Variables whose slots are all occupied have consistent alternating states. Assign arbitrary values to the remaining variables. Every selected clause vertex touching a completely occupied variable witnesses a true literal. Thus at most $q+48u$ duplicated clauses can fail. At least $2m/16$ fail under every assignment by Lemma~\ref{lem:exp}. It follows that $u+q\ge m/384=t/21504$. The isolates and the independent matching cannot reduce that deficit.
+
+Pull back the SoS variables to the signs in Lemma~\ref{lem:mom}. A variable vertex receives the degree-one indicator of its state. In a clause with literal truth indicators $L_1,L_2,L_3$, put $L_1,(1-L_1)L_2,(1-L_1)(1-L_2)L_3$ on its three vertices. Use a fixed maximum independent set on the padding. All substituted selectors are idempotent on the Boolean cube. Every conflict product vanishes there. The sum on each variable slot is one, and the clause sum differs from one by the indicator $I$ of the forbidden local tuple. For its row $c$, the identity $\chi_c I=-b_c I$ holds on the Boolean cube. Hence $I=(1-b_c\chi_c)I/2$, a bounded-degree multiple of the XOR constraint modulo $z_i^2=1$. In particular $\sum x_v-k$ annihilates every low-degree multiplier under the pulled-back moments, so even the equality version of the size constraint is feasible. A degree-$D$ refutation would contradict Lemma~\ref{lem:mom} whenever $3D+6\le2d$. Lemma~\ref{lem:exp} permits $d=\Omega(m)$. This proves Theorem~\ref{th:sos}.
+\end{proof}
+
+\section{Verification and scope}
+The cover reduction and short-witness theorem are in \lean{DenseCliqueCoverKernel} and \lean{DenseCliqueWitness}. \lean{GuardedWitnessPolynomial} constructs an integer multivariate polynomial, proves its total-degree bound, and checks its sign on every Hamming layer. The literal-cycle construction, exact vertex and edge counts, degree bound, ordinary variable indexing, and gap rounding are in \lean{SubcubicSatClique}, \lean{SubcubicSatSize}, \lean{OccurrenceCycles}, and \lean{SubcubicSatRounding}. \lean{CliquePermutationProduct} checks the fixed edge count, clique/product equivalence, and change of state names in the cyclic permutation graph. \lean{LocalXorMoments} proves uniqueness of small witnesses, the local parity equations, and positive semidefiniteness of the real moment matrix from the stated expansion hypothesis. The probabilistic existence argument and the transfer to the SoS polynomial system above are paper proofs. The paper-based complexity implications have their hypotheses stated at each use.
+
+\begin{thebibliography}{12}
+\bibitem{gjs} M. R. Garey, D. S. Johnson and L. Stockmeyer. Some simplified NP-complete graph problems. \emph{Theoretical Computer Science} 1 (1976), 237--267. \href{https://doi.org/10.1016/0304-3975(76)90059-1}{Article}.
+\bibitem{valiant} L. G. Valiant. Negation is powerless for Boolean slice functions. \emph{SIAM Journal on Computing} 15 (1986), 531--535. \href{https://doi.org/10.1137/0215037}{Article}.
+\bibitem{ipz} R. Impagliazzo, R. Paturi and F. Zane. Which problems have strongly exponential complexity? \emph{JCSS} 63 (2001), 512--530. \href{https://cseweb.ucsd.edu/~paturi/myPapers/pubs/ImpagliazzoPaturiZane_2001_jcss.pdf}{Authors' paper}.
+\bibitem{hastad} J. H{\aa}stad. On the correlation of parity and small-depth circuits. \emph{SIAM Journal on Computing} 43 (2014), 1699--1708. \href{https://www.csc.kth.se/~johanh/paritycorr.pdf}{Author's paper}.
+\bibitem{smol} R. Smolensky. Algebraic methods in the theory of lower bounds for Boolean circuit complexity. \emph{STOC} (1987). \href{https://people.cs.umass.edu/~immerman/cs601/Smolensky.pdf}{Paper}.
+\bibitem{barr} D. A. Barrington. Bounded-width polynomial-size branching programs recognize exactly those languages in $\mathsf{NC}^1$. \emph{JCSS} 38 (1989), 150--164. \href{https://people.cs.umass.edu/~barring/publications/bwbp.pdf}{Author's paper}.
+\bibitem{grig} D. Grigoriev. Linear lower bound on degrees of Positivstellensatz calculus proofs for the parity. \emph{Theoretical Computer Science} 259 (2001), 613--622. \href{https://logic.pdmi.ras.ru/~grigorev/pub/square_journal.pdf}{Author's paper}.
+\bibitem{schoen} G. Schoenebeck. Linear level Lasserre lower bounds for certain $k$-CSPs. \emph{FOCS} (2008). \href{https://schoeneb.people.si.umich.edu/papers/LasserreNew.pdf}{Author's full version}.
+\end{thebibliography}
+\end{document}

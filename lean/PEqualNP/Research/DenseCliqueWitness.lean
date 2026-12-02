@@ -55,7 +55,7 @@ theorem image_saving (f : I → V) (A : Finset I) (t : ℕ) (saving : (A.image f
           card_insert_of_notMem unew,card_insert_of_notMem vb]
         omega
 
-def Saves (F : Family V) (t : ℕ) := ∃ S : Finset V, Hits F S ∧ S.card+t≤F.card
+@[expose] def Saves (F : Family V) (t : ℕ) := ∃ S : Finset V, Hits F S ∧ S.card+t≤F.card
 
 theorem small_witness (G : Family V) (t : ℕ) (nonempty : ∀ e∈G, e.Nonempty) :
     Saves G t ↔ ∃ F⊆G, F.card≤2*t ∧ Saves F t := by
