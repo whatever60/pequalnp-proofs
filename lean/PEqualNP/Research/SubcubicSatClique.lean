@@ -114,12 +114,16 @@ theorem boolean_invariant {O : Type*} [Fintype O] (P : Equiv.Perm O) (x : O → 
       exact f (P.injective e ▸ (memA _).mp hu)
     cases h₁ : x (P o) <;> cases h₂ : x o <;> simp_all
 
-theorem saturation_iff :
-    (∃ A : Finset (Vertex C), A.card=Fintype.card (Occ C)+Fintype.card C ∧ Stable T want A) ↔
-      Sat T want := by
+/-- State restrictions can be imposed by input-controlled conflicts with
+anchors forced into every saturating independent set. -/
+theorem constrained_saturation_iff (allowed : Occ C → Bool → Prop) :
+    (∃ A : Finset (Vertex C), A.card=Fintype.card (Occ C)+Fintype.card C ∧ Stable T want A ∧
+      ∀ o b, Sum.inl (o,b)∈A → allowed o b) ↔
+      ∃ x : Occ C → Bool, (∀ o, x (T o)=x o) ∧
+        (∀ c, ∃ i, x (c,i)=want (c,i)) ∧ ∀ o, allowed o (x o) := by
   classical
   constructor
-  · rintro ⟨A,size,ok⟩
+  · rintro ⟨A,size,ok,allow⟩
     have all : A.image part=univ := eq_univ_of_card _ (by
       rw [card_image_of_injOn (part_inj T want ok),size,Fintype.card_sum])
     have anyPart (p : Part C) : ∃ u∈A, part u=p :=
@@ -129,7 +133,7 @@ theorem saturation_iff :
       · exact ⟨b,Sum.inl.inj e ▸ mem⟩
       · cases e
     choose x chosen using allVar
-    refine ⟨x,boolean_invariant T x (fun o truth => ?_),fun c => ?_⟩
+    refine ⟨x,boolean_invariant T x (fun o truth => ?_),fun c => ?_,fun o => allow o _ (chosen o)⟩
     · by_contra opposite
       exact ok _ (chosen o) _ (chosen (T o)) ⟨by rw [truth]; exact Ne.symm opposite,Or.inr (Or.inl ⟨truth,rfl⟩)⟩
     · obtain ⟨(⟨o,b⟩|⟨j,i⟩),mem,e⟩ := anyPart (.inr c)
@@ -139,12 +143,21 @@ theorem saturation_iff :
         refine ⟨i,?_⟩
         by_contra opposite
         exact ok _ (chosen (c,i)) _ mem ⟨rfl,opposite⟩
-  · rintro ⟨x,inv,sat⟩
+  · rintro ⟨x,inv,sat,allow⟩
     choose lit yes using sat
     let pick : Part C → Vertex C := Sum.elim (fun o => .inl (o,x o)) (fun c => .inr (c,lit c))
     have back (p : Part C) : part (pick p)=p := by cases p <;> rfl
     have inj : Function.Injective pick := fun p q e => (back p).symm.trans ((congrArg part e).trans (back q))
-    refine ⟨univ.image pick,by rw [card_image_of_injective _ inj,card_univ,Fintype.card_sum],?_⟩
+    refine ⟨univ.image pick,by rw [card_image_of_injective _ inj,card_univ,Fintype.card_sum],?_,?_⟩
+    swap
+    · intro o b mem
+      obtain ⟨p,_,eq⟩ := mem_image.mp mem
+      cases p with
+      | inl q =>
+        change Sum.inl (q,x q)=Sum.inl (o,b) at eq
+        obtain ⟨rfl,rfl⟩ := Prod.mk.inj (Sum.inl.inj eq)
+        exact allow q
+      | inr c => cases eq
     intro u hu v hv adj
     obtain ⟨(o|c),_,rfl⟩ := mem_image.mp hu <;> obtain ⟨(p|j),_,rfl⟩ := mem_image.mp hv
     · change x o≠x p ∧ _ at adj
@@ -157,6 +170,11 @@ theorem saturation_iff :
     · have eq : p=(c,lit c) := adj.1
       exact adj.2 ((congrArg x eq).trans (yes c))
     · exact adj.2 (congrArg lit adj.1)
+
+theorem saturation_iff :
+    (∃ A : Finset (Vertex C), A.card=Fintype.card (Occ C)+Fintype.card C ∧ Stable T want A) ↔
+      Sat T want := by
+  simpa [Sat] using constrained_saturation_iff T want (fun _ _ => True)
 
 theorem half_core_clique :
     (∃ A : Finset (Vertex C), A.card=4*Fintype.card C ∧

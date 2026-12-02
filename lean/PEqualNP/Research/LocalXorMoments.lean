@@ -17,7 +17,7 @@ open Finset
 open scoped Classical symmDiff
 variable {C V : Type*} [DecidableEq C] [DecidableEq V]
 
-def signProduct (b : C → ℝ) (U : Finset C) : ℝ := ∏ c∈U, b c
+@[expose] def signProduct (b : C → ℝ) (U : Finset C) : ℝ := ∏ c∈U, b c
 
 theorem signProduct_square (b : C → ℝ) (sign : ∀ c, b c*b c=1) (U : Finset C) :
     signProduct b U * signProduct b U=1 := by

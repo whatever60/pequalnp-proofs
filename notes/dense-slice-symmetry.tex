@@ -1,0 +1,149 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,mathtools,microtype,booktabs,xcolor}
+\usepackage[margin=1.03in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\newtheorem{theorem}{Theorem}[section]\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\F}{\mathbb F}\newcommand{\IM}{\mathrm{IM}}\newcommand{\co}{\operatorname{co}}
+\newcommand{\lean}[1]{\href{https://github.com/whatever60/pequalnp-proofs/blob/research/slice-gluing/lean/PEqualNP/Research/#1.lean}{\texttt{#1}}}
+\newcommand{\id}{\href{https://pequalnp.com/lemma\#L-meta-115538}{\texttt{L-meta-115538}}}
+\setlength{\emergencystretch}{3em}
+\title{Symmetric circuits, rank, and a fixed half-clique slice}
+\author{Research on OpenGoat \id}
+\date{2 December 2026}
+\begin{document}\maketitle
+\begin{abstract}
+On one specified dense half-clique layer at every length, we bound the size of arbitrary-depth vertex-symmetric threshold circuits above and below with matching exponential orders. If $V$ is the number of vertices and $t$ is the surplus of missing edges above $V/2$, any polynomial-size circuit for the slice must break full permutation symmetry inside every block of more than $O(\log V)$ vertices, even if all other vertices already have individual names. At logarithmic surplus the total slice has polynomial-size unrestricted monotone circuits and requires quasipolynomial-size vertex-symmetric threshold circuits. The two witnesses for the size lower bound admit a polynomial-time test using one linear system over $\F_2$. A separate reduction from isomorphism places stronger witnesses on the same prescribed family. For every fixed dimension, these survive invertible-map tests over all prime characteristics simultaneously. The separation target continues to allow general circuits with unrestricted use of vertex names.
+\end{abstract}
+
+\section{The separation target and the symmetry restriction}
+Fix an integer $b\ge1$. For each $M\ge1$ set
+\[
+ p=M^b,\qquad V=20M+2p,\qquad k=V/2,\qquad t=14M,\qquad h_0=k+t .
+\]
+For the graph $G$ of present edges write $H=\overline G$. The function $S_{M,b}$ accepts when $|E(H)|<h_0$, tests for a $k$-clique at $h_0$, and rejects when $|E(H)|>h_0$. A bounded-degree $3$-SAT reduction and Valiant's slice simulation show that polynomial-size monotone circuits for this one family are equivalent to $\mathsf{NP}\subseteq\mathsf P/\mathrm{poly}$ \cite{dense,valiant}. The prescribed weight is $t-3$ present edges below the most edges possible in a graph without a $k$-clique.
+
+A vertex-symmetric circuit allows each permutation of graph vertices to extend to an automorphism of its labelled circuit fixing the output. Gates may compute arbitrary unweighted threshold functions, as well as AND, OR, and NOT. The wires, allowable gate labels, and input action are part of this condition. Write $s_{\rm sym}$ for the minimum gate count in this model. All graph functions considered here are invariant under relabeling.
+
+\begin{theorem}\label{th:size}
+For all sufficiently large $M$, uniformly over every integer padding $p\ge0$, one has $\log s_{\rm sym}=\Theta(t\log(1+V/t))$. In particular, at $p=M^b$,
+\[
+ \log s_{\rm sym}(S_{M,b})=
+ \begin{cases}
+  \Theta(t),& b=1,\\
+  \Theta_b(t\log V),& b\ge2 .
+ \end{cases}
+\]
+There are two witnesses at the \emph{same} weight, with clique numbers $k$ and $k-1$, whose complements have maximum degree nine and coincide with a matching outside $O(t)$ vertices. Their counting width is $\Omega(t)$, in the sense that distinguishing the pair in infinitary counting logic requires $\Omega(t)$ variables.
+\end{theorem}
+
+\section{Local parity assignments}
+Take a connected simple cubic bipartite graph $B$ on $n$ vertices with edge expansion $\eta>0$: any $U$ of at most $n/2$ vertices has at least $\eta |U|$ edges leaving it. Such a sequence is available at every order $6\cdot 2^j$. Marcus, Spielman and Srivastava lift $K_{3,3}$ by successive $2$-lifts to bipartite Ramanujan graphs \cite{mss}. For $|U|\le n/2$, applying the adjacency spectral gap to the centered indicator of $U$ gives expansion at least $(3-2\sqrt 2)/2$.
+
+Specify a charge $b_v\in\F_2$ at each site. Make a vertex for each of the four bit assignments to its three incident edges having sum $b_v$. In the conflict graph $H_b$ join any two states at the same site, and states at adjacent sites when their bits on the shared edge disagree. A full independent set takes one state per site and amounts to a consistent edge labelling with these charges. The instance with all charges zero has such a section. The instance with a single charge one has none, since each edge is counted twice. Taking the all-zero states off the charged site gives an independent set of size $n-1$. Every vertex has three conflicts in its own site and two at each of three adjacent sites. Thus $|V(H_b)|=4n$, $|E(H_b)|=18n$, and all degrees are nine.
+
+\begin{lemma}\label{lem:game}
+If $r<\eta n/(3+\eta)$, Duplicator wins the $r$-pebble bijection game between the zero- and odd-charge conflict graphs, even when play has to match each site to itself.
+\end{lemma}
+\begin{proof}
+Deleting any $r$ base sites leaves a unique component of size greater than $n/2$. Otherwise expansion summed over the components would give $\eta(n-r)\le3r$. The same reasoning works for every smaller deletion set.
+
+Maintain bits $A_e$ on all base edges. Their incident sums equal the difference of the charges everywhere except at one defect $w$ in the large component avoiding the pebbled sites. At occupied sites, each pebbled state is translated by restriction of $A$. Initially $A=0$ and $w$ is the charged site. Flipping $A$ along a path moves this defect from one endpoint to the other, since the internal sites have two changed incidences.
+
+Lift the pebble named by Spoiler, and write $S$ for the base sites still occupied. The surviving large component contains the earlier one. Before Spoiler selects a new vertex, for \emph{each} possible site $v$ choose a site $w_v$ in the large component after deleting $S\cup\{v\}$. The new component belongs to the large component after deleting $S$, since both have more than $n/2$ vertices. Move $w$ to $w_v$ inside that latter component, giving an edge labelling $A^{(v)}$ unchanged on all incidences at $S$. Announce the permutation that translates the four states at each $v$ using $A^{(v)}$. Each translation is a bijection between the correct charge classes, so their disjoint union is one legitimate announcement. After Spoiler chooses $v$, use $A^{(v)}$ as the new global labelling. It realizes every new and old pebbled correspondence. Equalities and conflicts between pebbled vertices are preserved because the same bit was added at both ends of every shared edge. An inverse move uses the inverse of the same announcement.
+\end{proof}
+This is the moving-defect mechanism of Cai, F\"urer and Immerman \cite{cfi}. The order of the choices matters. Duplicator commits to a single permutation before learning which vertex will be played.
+
+\section{Exact padding and the circuit size}
+Choose $n$ as the largest $6\cdot2^j\le14M/15$. Then $7M/15<n\le14M/15$ for all sufficiently large $M$. Put $2n$ isolated vertices next to $H_b$. Now the half threshold is $3n$ and the surplus of edges in the conflict graph above that threshold is $15n$. Set $a=14M-15n$. A disjoint $K_{3,3}$ adds six vertices, independence number three, and surplus six. A disjoint $K_3\sqcup K_1$ adds four vertices, independence number two, and surplus one. Add $\lfloor a/6\rfloor$ blocks of the first kind and $a\bmod6$ of the second. This uses at most $6n+a+15\le14M+15$ vertices in total. Fill the remaining even number of vertices by a disjoint matching. Every step keeps the independence threshold at half order and keeps the difference between the two answers equal to one. The new surplus is exactly $14M$ and the final order is exactly $V$. The padding and complementation preserve Duplicator's strategy: on common padding use the identical bijection, and use Lemma~\ref{lem:game} on core pebbles. Relabeling either graph preserves indistinguishability.
+
+\begin{proof}[Proof of Theorem~\ref{th:size}]
+The bijection game characterizes equivalence in the bounded-variable infinitary counting logic \cite{cfi,ad}. It gives counting width at least $c_0t$ on the padded pair for an absolute $c_0>0$. For the reverse width bound, the small-witness lemma in \cite{dense} says that at the prescribed weight a yes-instance contains some missing-edge pattern of at most $2t$ edges saving $t$ cover vertices. A disjunction of existential formulas for all these patterns uses at most $4t$ vertex variables. For a fixed input size, two-variable counting logic expresses any threshold on the total number of edges by a finite disjunction over degree histograms. Together these also express the off-layer convention.
+
+For the circuit lower bound, use the support and translation results of Anderson--Dawar and Dawar--Wilsenach \cite{ad,dw}. For a rigid square-symmetric circuit of order $V$, an upper bound $\binom Vj$ on the largest gate orbit, with $1\le j\le V/4$, forces support size less than $j$. A threshold circuit of support size $j$ translates to a counting formula with $O(j+1)$ variables. Rigidification preserves the orbit bound, as explained following Theorem~6.4 of \cite{dw}. Unordered edge inputs can be supplied from an ordered adjacency matrix by a symmetric OR of the two orientations, adding at most $O(V^2)$ gates. Taking $j=\lfloor ct\rfloor$ for a sufficiently small absolute $c$ forces an orbit larger than $\binom Vj$. These inputs have identical weights, so the requirement already applies to a circuit distinguishing the pair's two entire isomorphism classes. We use the finite-size support estimate (Theorem~6.2 in \cite{dw}) to retain the dependence on $V/t$.
+
+The argument up to this point used only $p\ge0$. Uniformly in this range the binomial lower bound has logarithm $\Omega(t\log(1+V/t))$, since $V\ge(10/7)t$. If $t\le k$, the center-set formula in the companion note \cite{dense} uses one OR of $\binom Vt$ positive thresholds, plus weight guards, for an upper bound with logarithm $O(t\log(1+V/t))$. If $t>k$, then $V<2t$ and enumerating all $k$-vertex cliques costs $2^{O(t)}$ gates and wires. This proves the claimed uniform estimate. For $b=1$, $\binom V{\lfloor ct\rfloor}=\exp(\Omega(t))$. An upper bound $\exp(O(t))$ follows by taking the OR over all $k$-subsets with an AND of their edges and placing the two global thresholds around the result. For $b\ge2$, $t=\Theta_b(V^{1/b})$ and $\binom V{\lfloor ct\rfloor}\ge(V/\lfloor ct\rfloor)^{\lfloor ct\rfloor}=\exp(\Omega_b(t\log V))$. Conversely, enumerate the missing-edge witnesses of size at most $2t$ from \cite{dense}. Their monotone-in-missing-bits disjunction has at most $V^{O(t)}$ gates, and treating every pattern on equal terms makes the circuit vertex-symmetric. Negate present-edge bits at the inputs and add the global weight thresholds.
+\end{proof}
+
+\begin{corollary}
+Take $p=2^M$ in the same family. On this total function the minimum size is polynomial for unrestricted fan-in-two monotone circuits and $\exp(\Theta((\log V)^2))$ for vertex-symmetric threshold circuits. The unrestricted circuit also computes clique on the whole dense band $|E(H)|\le k+t$.
+\end{corollary}
+\begin{proof}
+Here $t=\Theta(\log V)$. Apply the uniform bound and the local-minimum order construction in \cite{dense}. Arbitrarily slow unbounded growth of $t$ relative to $V$ also gives a superpolynomial gap when $t=O(\log V)$.
+\end{proof}
+
+\begin{corollary}\label{cor:block}
+Let $C$ be any threshold circuit of size $s$ for $S_{M,b}$, and let $D$ be a block of $m$ vertices. Suppose $H\le\operatorname{Sym}(D)$ acts by vertex permutations fixing the complement pointwise, each extending to an automorphism of $C$. For sufficiently large $\min(m,t)$,
+\[
+             s\,[\operatorname{Sym}(D):H]\ \ge\ \exp(c\min(m,t))
+\]
+for an absolute $c>0$. In particular, a polynomial-size circuit at $t\gg\log V$ cannot respect all permutations, or all even permutations, on any block of more than $O(\log V)$ vertices.
+\end{corollary}
+\begin{proof}
+Take one relabelled copy of $C$ per coset and OR their outputs. They all compute the same invariant function. A permutation of $D$ permutes these copies with their circuit isomorphisms, giving full symmetry on $D$ at cost $O(s[\operatorname{Sym}(D):H])$.
+
+Choose the largest available cubic expander order $n\le\min(m/6,t/15)$. Use $6n$ vertices inside $D$ for the parity core and its $2n$ isolates. Fix all edges involving the remaining vertices as the calibrated padding, with $t-15n$ surplus. It fits because $V-6n\ge t-15n+15$ for all large $M$. The restricted circuit is vertex-symmetric on the free $6n$ vertices. Its two possible graph instances have counting width $\Omega(n)$, so the support theorem forces size $\exp(\Omega(n))$. Since $n=\Omega(\min(m,t))$, the claimed bound follows. In particular, taking all of $D$ and all even permutations costs only two copies.
+\end{proof}
+For the whole vertex set the same coset construction and Theorem~\ref{th:size} give the sharper tradeoff $s[\mathfrak S_V:\operatorname{Stab}(C)]\ge\binom V{\lfloor ct\rfloor}/O(1)$. An unrestricted circuit may use vertex names throughout its wiring; the index may be large.
+
+\section{A rank test that actually distinguishes the witnesses}
+The two unlabelled graphs in Theorem~\ref{th:size} can be distinguished in deterministic polynomial time. This statement includes the recovery of their hidden local states. Pass to the conflict graph and retain the degree-nine vertices, which isolates the parity core. Within that core, two adjacent states at the same site have exactly four common neighbors. Two come from their own four-state block. The states agree at precisely one port, providing two further common neighbors there. Adjacent states from distinct sites have precisely two common neighbors, one at each endpoint site. A third site is impossible because the base graph is bipartite. Thus edges with four common neighbors recover the original four-state blocks.
+
+Between two adjacent blocks, conflicts form two copies of $K_{2,2}$. For each half-block $P$ of two states sharing the same conflict neighborhood, let $Q$ be the two compatible states in the other block. Introduce a variable $\lambda_a\in\F_2$ for each local state. Impose
+\[
+  \sum_{a\text{ in block}}\lambda_a=1,\qquad
+  \sum_{a\in P}\lambda_a=\sum_{a\in Q}\lambda_a
+       \quad\text{for every such pair }P,Q .
+\]
+Every section gives a solution by taking one state per block. Conversely, a solution combines an odd number of states in each block. Their coordinatewise sum has the prescribed local charge and so is a legal state. The half-block equations enforce equality of the resulting port bits on the shared edges. The resulting section proves there is a full clique. The equations and their right-hand sides are determined up to permutations of rows and columns by the input graph. Compare the rank of the matrix and its augmentation over $\F_2$ to decide solvability. This exhibits an algebraic operation that defeats these particular symmetric-threshold witnesses.
+
+\section{Going beyond bounded-dimensional linear algebra}
+Let $\equiv^{\IM}_{r,\mathcal P}$ denote the invertible-map equivalence in dimension $r$ using all prime characteristics. It preserves every $r$-variable infinitary formula with the corresponding linear-algebraic operators. The operators may inspect tuples of matrices by any invariant of simultaneous similarity \cite{dh,dgl}.
+
+\begin{lemma}[Tagged copies]\label{lem:copies}
+Suppose $X\equiv^{\IM}_{r,\mathcal P}Y$. Fix any finite tag set $J$. Construct graphs with domains $J\times X$ and $J\times Y$ by the same rule in which adjacency depends only on the two tags and the atomic type of the two underlying elements. Then the graphs are also $\equiv^{\IM}_{r,\mathcal P}$-equivalent. Tag tables may depend arbitrarily on the chosen input length.
+\end{lemma}
+\begin{proof}
+Maintain matching tag coordinates in each pebble position and play the old winning strategy on the underlying elements. The output atomic types agree by hypothesis. In a move replacing $2\ell$ pebbles, suppose the old partition has characteristic matrices $P_i,Q_i$ on $\ell$-tuples, simultaneously intertwined by an invertible $T$. For every pair of tag tuples $\gamma,\delta\in J^\ell$, use the cells with matrices $E_{\gamma,\delta}\otimes P_i$ and $E_{\gamma,\delta}\otimes Q_i$, where $E_{\gamma,\delta}$ is the matrix unit. The new cells partition all row--column pairs. They are simultaneously intertwined by $I_{J^\ell}\otimes T$, whose inverse is $I_{J^\ell}\otimes T^{-1}$. Empty cells may be omitted in corresponding pairs. Choosing either cell fixes equal tags and gives a legal choice of the old cell, preserving the invariant. This works for every field chosen in the game, with the same position invariant. Ordinary individual pebble moves, when included, lift by making the same bijection in each tagged copy.
+\end{proof}
+
+\begin{theorem}\label{th:rank}
+For each fixed $r\ge2$ and $b\ge1$, infinitely many $S_{M,b}$ have two graphs at their prescribed weight with opposite values that are $\equiv^{\IM}_{r,\mathcal P}$-equivalent. Moreover the yes graph has clique number $k$ and the no graph has clique number at most $k-c_rt$, for some $c_r>0$ independent of $M$. The constant may depend on $r$.
+\end{theorem}
+\begin{proof}
+Use the non-isomorphic, invertible-map-equivalent structures of Dawar, Gr\"adel and Lichter \cite{dgl}, with dimension at least $\max(r,3)$. Their inner-vertex presentation uses binary relations and a preorder. Write $A,B$ for a pair on $n$ elements; identify no elements between the two structures. Fix the reference $A$, and let the query structure $X$ be $A$ or $B$.
+
+Make the association graph on pairs $(i,u)\in A\times X$. Two pairs are adjacent when both coordinates are distinct and together constitute a partial isomorphism, checking all atomic types including diagonal and both orientations. For $n\ge2$ an $n$-clique is exactly the graph of an isomorphism, since it must use every row and every column. Invalid individual pairs cannot be used in a full clique. The order is $n^2$. By Lemma~\ref{lem:copies} the two association graphs have the same edge count: even a finite disjunction over vertex-degree histograms in two-variable counting logic distinguishes unequal edge counts at fixed order. In their complements let $h_* $ be this common number of conflict edges. Same-row and same-column pairs alone give $h_*\ge n^2(n-1)$. In the simple graph case, writing $e$ for the common number of base edges, direct counting gives
+\[
+ h_*=n^2(n-1)+4e\bigl(\tbinom n2-e\bigr).
+\]
+A pair of distinct ordinals in both coordinates contributes a conflict when the two adjacencies disagree.
+
+Add $n^2-2n$ isolated vertices to each conflict graph, so the half threshold is $k_*=n^2-n$ and its surplus is $t_*=h_*-k_*\ge n(n-1)^2$. Take $R$ disjoint copies, with $R$ any positive multiple of $n$. Set
+\[
+ M=n\left\lceil\frac{R t_*}{14n}\right\rceil .
+\]
+The excess needed to attain $14M$ is $an$ for an integer $0\le a\le13$. Add $an$ disjoint $K_3\sqcup K_1$ blocks and fill to order $V$ with matching edges. There is enough room for $R$ large and $n\ge3$, since $t_*\ge n(n-1)^2$ and the $R$ copies have order $2R(n^2-n)$. Each matching-edge count is a multiple of $n$ by the choice of $M$ and $R$. Every group of $n$ identical padding blocks can be made with one block per element of $X$. All vertices therefore have the form $(j,u)$, and all rules involving padding use only tag comparisons and equality of $u$. Distinct main components are disjoint in the conflict graph. Complementing the result retains the form required in Lemma~\ref{lem:copies}. Thus the total pair remains indistinguishable.
+
+The yes instance saturates the half threshold. On the no instance each original copy loses at least one clique vertex, giving a deficit of at least $R$. For this fixed counterexample $t=Rt_*+O(n)$, so $c_r=1/(2t_*)$ works for all large $R$. These choices yield infinitely many distinct $M$.
+\end{proof}
+
+Diagonalizing over $r$ gives a sequence of prescribed layers on which the required dimension tends to infinity. For any unbounded nondecreasing $g$, one can also require the deficit to be at least $t/g(t)$ on this sequence by increasing $R$ after selecting each finite pair. This supplies no linear lower bound on the all-characteristic dimension. The original all-characteristic construction itself has much weaker quantitative dimension bounds than the counting-logic examples \cite{dgl}. In particular, fixed-point logic with rank cannot define this graph family. By the circuit characterization of Dawar and Wilsenach, this also rules out P-uniform polynomial-size transparent symmetric rank circuits for the family \cite{rank}. This consequence uses their gate model and its transparency condition.
+
+The transfer has a wider interpretation. Any proposed isomorphism-invariant equivalence that respects the tagged-copy operation and distinguishes these exact half-clique slices at all orders must separate every pair of non-isomorphic input graphs, assuming it also distinguishes unequal orders and edge counts. Otherwise the same association graph and padding give a contradiction. An efficient computation in an arbitrary vertex order need not define such an equivalence.
+
+\section{Verification}
+\lean{ParityLabelGraph} proves the equivalence between a full clique and a soluble parity system and checks the common-signing partial isomorphism. \lean{ParityDefectGame} checks defect transport along paths and the announced-bijection extension for every possible next site. \lean{ParityLabelSize} checks degree nine, the exact edge count, and the opposite charge at a root. \lean{ParityLinearTest} proves the linear feasibility equivalence and the one-common-port count. \lean{AssociationClique} proves the simple-graph association criterion and its edge count; \lean{CopyIntertwiners} proves simultaneous block intertwining and invertibility over a commutative semiring. The complete game and padding arguments above use the cited published support, expander, and invertible-map results. The circuit size bounds here apply to specified symmetry models. The unrestricted monotone lower bound asked for in \id\ is open.
+
+\begin{thebibliography}{12}
+\bibitem{dense} Companion note. \href{https://github.com/whatever60/pequalnp-proofs/blob/research/slice-gluing/notes/dense-half-clique.tex}{Half-clique just below the Tur\'an threshold}. December 2026.
+\bibitem{valiant} L. G. Valiant. Negation is powerless for Boolean slice functions. \emph{SIAM J. Comput.} 15 (1986), 531--535. \href{https://doi.org/10.1137/0215037}{Article}.
+\bibitem{cfi} J.-Y. Cai, M. F\"urer and N. Immerman. An optimal lower bound on the number of variables for graph identification. \emph{Combinatorica} 12 (1992), 389--410. \href{https://people.cs.umass.edu/~immerman/pub/opt.pdf}{Authors' paper}.
+\bibitem{mss} A. Marcus, D. Spielman and N. Srivastava. Interlacing families I: Bipartite Ramanujan graphs of all degrees. \emph{Annals of Mathematics} 182 (2015), 307--325. \href{https://annals.math.princeton.edu/2015/182-1/p07}{Article}.
+\bibitem{ad} M. Anderson and A. Dawar. On symmetric circuits and fixed-point logics. \emph{Theory of Computing Systems} 60 (2017). \href{https://doi.org/10.1007/s00224-016-9692-2}{Article}.
+\bibitem{dw} A. Dawar and G. Wilsenach. Symmetric arithmetic circuits. \emph{Theory of Computing} 21 (2025), article 14. See Theorems 6.2--6.4 and the intervening support-to-width translation. \href{https://theoryofcomputing.org/articles/v021a014/}{Article}.
+\bibitem{dh} A. Dawar and B. Holm. Pebble games with algebraic rules. \emph{Fundamenta Informaticae} 150 (2017). \href{https://bjarkiholm.com/publications/Dawar-Holm_2012_algebraicgames_pre-print.pdf}{Authors' paper}.
+\bibitem{dgl} A. Dawar, E. Gr\"adel and M. Lichter. Limitations of the invertible-map equivalences. Theorem 7 and Corollaries 11--12. \href{https://arxiv.org/abs/2109.07218}{Authors' paper}.
+\bibitem{rank} A. Dawar and G. Wilsenach. Symmetric circuits for rank logic. \emph{CSL} (2018). \href{https://doi.org/10.4230/LIPIcs.CSL.2018.20}{Article}.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,141 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,microtype,booktabs}
+\usepackage[margin=1.02in]{geometry}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!45!black,citecolor=blue!45!black,urlcolor=blue!45!black]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\NP}{\mathsf{NP}}\newcommand{\Pp}{\mathsf{P}/\mathrm{poly}}
+\newcommand{\id}[1]{\href{https://pequalnp.com/lemma\##1}{\texttt{#1}}}
+\newcommand{\lean}[1]{\href{https://github.com/whatever60/pequalnp-proofs/blob/research/slice-gluing/lean/PEqualNP/Research/#1.lean}{\texttt{#1}}}
+\setlength{\emergencystretch}{3em}
+\title{Monotone clique circuits from extremal graph stability}
+\author{OpenGoat research on \id{L-meta-123075} and \id{L-meta-115538}}
+\date{2 December 2026}
+\begin{document}\maketitle
+\begin{abstract}
+Let $T(n,r)$ be the Tur\'an number and $q=\lfloor n/r\rfloor$. For each fixed $C$, a single polynomial-size monotone circuit detects an $(r+1)$-clique on all graphs with at least $T(n,r)-Cq$ edges, with a size bound uniform in $r$. The circuit covers densities at which a clique-free graph can have chromatic number greater than $r$. We use F\"uredi's finite stability theorem to put all obstructions to an independent color class in a bounded number of parts. Two positive neighborhood tests allow a circuit to verify this certificate even though it receives no partition. We prove that the exponent must grow linearly in $C$ when the parts are large. Every prescribed unbounded normalized deficit permits superpolynomial simultaneous size. A separate reduction realizes sparse $3$-SAT on a predetermined single layer $T(n,r)-\Theta(Mq)$ for every $q\ge3$, with $M$ the number of source clauses. Its graph differs inside the parts of a given partition from a complete multipartite graph in exactly one edge.
+\end{abstract}
+
+\section{A circuit for the entire band}
+Let $G$ be an $n$-vertex graph, let $1\le r<n$, and put $H=\overline G$. Write $h_T=\binom n2-T(n,r)$ for the minimum number of conflict edges that can preclude an independent set of size $r+1$ in $H$. The balanced partition into $r$ parts has sizes $q$ and $q+1$.
+\begin{theorem}\label{th:main}
+For every positive integer $C$, one fan-in-two monotone Boolean circuit of size $n^{O((C+1)^2)}$ detects an $(r+1)$-clique on the whole band $|E(G)|\ge T(n,r)-Cq$. For $q\ge10^4(C+1)$ the bound is $n^{O(C+1)}$. The constants in the exponents are absolute.
+\end{theorem}
+The interval can have polynomially growing width even for fixed $C$. Taking $C=1$ includes the entire sharp colorability strip $|E(G)|\ge T(n,r)-q+2$ of Brouwer and of Tyomkyn--Uzzell (with their hypotheses on $n,r$) \cite{tu}. The argument below continues past the threshold at which $r$-colorability characterizes no-instances. Restricting to any interior subinterval gives a case of the simultaneous detector asked for in \id{L-meta-123075}. Two edge-count thresholds supply its total monotone extension if desired.
+
+We construct a positive circuit in the bits of $H$ deciding $\alpha(H)\le r$ on the promise. Its Boolean dual is the required circuit in the present-edge bits of $G$.
+
+\subsection{Structure of graphs with no large independent set}
+Suppose $\alpha(H)\le r$. Tur\'an's theorem gives $e(G)\le T(n,r)$; put $\delta=T(n,r)-e(G)\le Cq$. F\"uredi's Theorem~1 produces a partition into at most $r$ parts with at most $\delta$ internal edges of $G$ \cite{furedi}. Split parts if necessary to obtain exactly $r$. In $H$ write $A$ for the total number of absent pairs internal to the parts, $B$ for the total number of edges across them, and $D=\sum_i\binom{n_i}{2}-h_T$ for the imbalance of the part sizes. Then
+\[
+       A\le\delta,\qquad D+B-A=\delta,\qquad D+B\le2Cq,\qquad
+       2D=\sum_i(n_i-q)(n_i-q-1).
+\]
+Every summand in the last identity is nonnegative. Thus $n_i\ge q-2\sqrt{Cq}$, which is at least $0.98q$ when $q\ge10^4(C+1)$.
+
+Call a part exceptional if it is incident to at least $q/10$ edges counted by $B$. There are at most $40C$ exceptional parts, since each cross edge is counted at most twice.
+\begin{lemma}\label{lem:parts}
+When $q\ge10^4(C+1)$, every other part is a clique of $H$. If $b$ parts are exceptional, their union has independence number at most $b$.
+\end{lemma}
+\begin{proof}
+If a nonexceptional part contained two independent vertices, keep them both and delete their neighbors in each other part. Each other part retains at least $0.88q$ vertices since the total cross degree incident to the starting part is less than $q/10$. Choose one of the remaining vertices in each other part independently and uniformly. The expected number of selected cross conflicts is at most $B/(0.88q)^2<1$, since every relevant edge has its endpoints in different parts. Some choice completes an independent set of size $r+1$, a contradiction.
+
+If the exceptional parts contained an independent set of size $b+1$, retain it. Each nonexceptional part loses fewer than $q/10$ vertices on deleting all its neighbors of that set. The same expectation gives one compatible vertex in every remaining part, again contradicting $\alpha(H)\le r$. Adding any number of the other parts to the exceptional union raises its independence number by at most the number added.
+\end{proof}
+
+\subsection{Two positive tests for a hidden equivalence relation}
+Let $N[u]$ denote the closed neighborhood in $H$, $a_u=|N[u]|$, and $W(H)=\sum_u 1/a_u$. The vertices occurring first in their closed neighborhood in a uniformly random order form an independent set with expected size $W(H)$. In particular $W(H)\le r$ is necessary for acceptance by the circuit on $H$.
+
+\begin{lemma}\label{lem:degrees}
+On the promised band, if $W(H)\le r$, at most $50C$ vertices have $a_u>5q/4$, provided $q\ge20$.
+\end{lemma}
+\begin{proof}
+The identity
+\[
+ \frac1a=\frac{2q+1-a}{q(q+1)}+
+           \frac{(a-q)(a-q-1)}{q(q+1)a}
+\]
+is exact. In the balanced extremal graph each $a$ is $q$ or $q+1$ and the reciprocals sum to $r$. The sum of the $a_u$ is $n+2e(H)\le n+2h_T+2Cq$. Subtraction gives
+\[
+        \sum_u (a_u-q)(a_u-q-1)/a_u\le2Cq.
+\]
+Each term is nonnegative because $a_u$ is an integer. At $a_u>5q/4$ it is at least $q/25$: $(a_u-q)/a_u\ge1/5$ and $a_u-q-1\ge q/5$.
+\end{proof}
+
+The test $W(H)\le r$ has a polynomial-size monotone implementation. Let $D_0=n!$. Instead compare $\sum_u (D_0-D_0/a_u)$ with $(n-r)D_0$. The summand telescopes into positive integer weights $D_0/j-D_0/(j+1)$ on the positive tests $[d_H(u)\ge j]$, for $1\le j<n$. The weights have $O(n\log n)$ bits. A weighted threshold on $N$ Boolean signals with $L$-bit integer weights has a monotone circuit polynomial in $N,L$. Add a fixed bias $2^{L'}-T$ for the desired threshold $T$, with $2^{L'}$ larger than the possible sum and $T$. In each binary column represent the incoming carry by its unary thresholds. The next carry is at least $j$ if at least $2j$ unary carry bits, weighted-input column bits and bias bits are present in total. All carries are bounded by $N+1$. Dynamic programming computes these thresholds with AND/OR gates. The final overflow gives the comparison. This construction also applies to every unweighted count below.
+
+For distinct typical vertices the circuit uses the signals
+\[
+ I_{uv}=[5|N[u]\cap N[v]|\ge4q],\qquad
+ O_{uv}=[5|N[u]\cup N[v]|\ge9q].
+\]
+Set $I_{uu}=1$ and $O_{uu}=0$. All are positive in the bits of $H$. Whenever $a_u,a_v\le5q/4$, the two signals cannot both hold: their two set sizes sum to $a_u+a_v\le 5q/2<13q/5$.
+
+On a genuine no-instance for clique, discard all vertices having more than $q/40$ absent neighbors in their own part. At most $80C$ vertices are discarded since the sum of these deficits is $2A$. For any two remaining vertices in one part, the intersection contains at least $(0.98-2/40)q$ vertices in that part. For two in distinct parts, their union contains at least $2(0.98-1/40)q$ vertices. Thus the correct signal is always available for these vertices. Some extra signals may also be present.
+
+\subsection{The monotone certificate check}
+The outer gates take the conjunction of $W(H)\le r$ and the following tests for \emph{every} vertex set $J$ of size at most $50C$. For each $J$ take the disjunction over all $K$ of size at most $80C$. Put $U=V\setminus(J\cup K)$. On $U$, require $I_{uv}\lor O_{uv}$ for every pair and
+\[
+               O_{uv}\lor O_{vw}\lor I_{uw}
+\]
+for every triple. Require that at least $|U|-r$ vertices $v\in U$ have $I_{uv}$ for some earlier $u\in U$ in a fixed order (a nonpositive threshold is automatic). When the signals are disjoint these tests describe an equivalence relation having at most $r$ classes. Symmetry and reflexivity are built in.
+
+Guess $b\le170C$ and an ordered list of $b$ representatives $w_i\in U$, requiring $O_{w_iw_j}$ whenever $i\ne j$. For $v\in U$ let $P_v=\bigvee_i I_{vw_i}$ and $Q_v=\bigwedge_i O_{vw_i}$. For $v\in J\cup K$ set $P_v=1,Q_v=0$. Impose the two positive conditions
+\begin{align*}
+ &P_u\lor O_{uv}\lor H_{uv} &&(u,v\in U,\ u\ne v),\\
+ &\bigvee_{v\in S} Q_v\ \lor\
+       \bigvee_{\{u,v\}\subseteq S} H_{uv}
+       &&(S\subseteq V,\ |S|=b+1).
+\end{align*}
+Take the disjunction over the guesses. The counts of named vertices, representatives and tuple entries give size $n^{O(C+1)}$ after fan-in-two expansion.
+
+For completeness, use F\"uredi's partition on an input with $\alpha(H)\le r$. For each $J$, take $K$ to be the set with many missing internal neighbors. Mark all exceptional parts and all parts meeting $J\cup K$. At most $(40+50+80)C$ parts are marked. Each has an available representative because every part has size at least $0.98q>130C$. On the consistent assignment of the actual same-part and different-part signals, all displayed constraints hold by Lemma~\ref{lem:parts}. Since the tests use only positive occurrences, they also hold on the circuit's actual signals.
+
+For soundness, if the outer test accepts, take $J$ to consist of every vertex with $a_u>5q/4$, permitted by Lemma~\ref{lem:degrees}. Whichever $K$ and list succeeds, all pairs in $U$ have exactly one signal true. The list represents $b$ distinct classes. Each of the at most $r-b$ remaining classes is a clique of $H$ by the pair condition. The region formed by the $b$ marked classes together with $J\cup K$ has independence number at most $b$ by the subset condition. Hence $\alpha(H)\le r$.
+
+\subsection{Small parts}
+For $q<10^4(C+1)$ the band width $Cq$ is $O((C+1)^2)$. There is an ordinary $n^{O(Cq+1)}$-size circuit deciding the promised clique problem. In every no-instance, F\"uredi's partition differs from a disjoint union of cliques in $A+B\le3Cq$ pairs. Guess a set $Z$ of at most $6Cq$ vertices containing their endpoints and check that $H-Z$ is a disjoint union of cliques. Given such a set, compute $\alpha(H)$ exactly. Enumerate the independent subsets $S$ of $Z$; add to $|S|$ one for each remaining component with a vertex having no neighbor in $S$. Take the maximum. A certificate with maximum at most $r$ exists exactly on the no-instances of the promise.
+
+On each exact weight in $[h_T,h_T+Cq]$, Valiant's single-weight simulation replaces the ordinary circuit by one of monotone size $O(s)+\operatorname{poly}(n)$ for its total extension \cite{valiant}. Apply fixed-width gluing to the positive monotone predicate $\alpha(H)\le r$ in the missing-edge bits. Its recurrence costs at most $(\binom n2+1)^{Cq}(s+\operatorname{poly}(n))$ gates \cite{glue}. Weights below $h_T$ have $\alpha(H)>r$ by Tur\'an. If the upper endpoint exceeds the number of input bits, truncate it. Dualizing proves Theorem~\ref{th:main}.
+
+\section{A sharp change at unbounded normalized deficit}
+\begin{theorem}\label{th:monolower}
+For each fixed $k\ge3$ there are arbitrarily large orders $n$ and an interval inside $e(G)\ge T(n,r)-(k+1)q$ where simultaneous monotone detection requires $n^{\Omega(k)}$ gates. The absolute constant in this exponent is independent of $k$, and the width of the interval is at most $q$. Consequently, for every nondecreasing function $g(n)\to\infty$, some family of bands inside $e(G)\ge T(n,r)-g(n)q$ requires superpolynomial simultaneous monotone size.
+\end{theorem}
+\begin{proof}
+Start with $k$-clique on an arbitrary graph $X$ with $N$ vertices. Let $q=k^2N^2$, $r=k+1$ and $n=rq$. Give each of $k$ parts one copy of every vertex of $X$ and then $q-N$ fillers. In $H$ these parts are cliques. The last part is $K_q-ab$. Join $a$ to every filler. Between original representatives of different parts put a conflict exactly when the two names agree or their pair is absent from $X$. There are no other conflicts. Reaching $r+1$ independent vertices forces both anchors and a consistent transversal of the $k$ parts. Thus it detects precisely a $k$-clique of $X$. Every present-edge bit of $G$ is a constant or an original present-edge bit of $X$.
+
+The excess of $e(H)$ over $h_T$ is $k(q-N)-1$ plus a quantity between $0$ and $\binom{k}{2}N^2\le q/2$. All images lie in the indicated band. Restricting any circuit to this projection gives a monotone circuit for $k$-clique at order $N$. For each fixed $k$, Alon and Boppana's Theorem~3.16 gives $N^{k-o(1)}$ AND gates as $N\to\infty$ \cite{ab}. Since $n=(k+1)k^2N^2$, this gives $n^{k/2-o(1)}$ for fixed $k$. Taking successively larger $k$, choose $N$ large enough both for this bound to exceed $n^{k/3}$ and for $g(n)\ge k+1$. This gives the second assertion.
+\end{proof}
+
+Together, Theorems~\ref{th:main} and~\ref{th:monolower} identify the threshold for a polynomial simultaneous bound uniform over clique targets. They also rule out a monotone size bound $f(C)n^d$ for a single absolute exponent $d$ and arbitrary finite $f$. A gluing theorem as in \id{L-meta-123075} restricted to any specified unbounded $g(n)$ in Theorem~\ref{th:monolower} would still imply $\NP\not\subseteq\Pp$: if $\NP\subseteq\Pp$, single-weight simulation provides one common polynomial upper bound on all the individual extended slices, contradicting their proposed gluing on this family. The hard intervals here are strictly interior for sufficiently large $N$. Their deficits are positive, their edge counts exceed $\binom{r+1}{2}$, and their upper endpoint is below $T(n,r)$. The restriction to an interval in this theorem does not identify a hard individual layer unconditionally.
+
+\section{A fixed hard layer for every part size}
+\begin{theorem}\label{th:hard}
+Fix $M\ge1$, an integer $q\ge3$, and any $p\ge0$. Put $r=8M+1+p$ and $n=rq$. An ordinary polynomial-time construction (in the output length) takes a $3$-CNF formula with $M$ clauses to a graph on the predetermined weight
+\[
+               e(G)=T(n,r)-(8Mq-6M-1).
+\]
+The graph has an $(r+1)$-clique exactly when the formula is satisfiable. In the given $r$-part partition of equal size $q$, the only internal edge of $G$ is a fixed pair of anchors.
+\end{theorem}
+\begin{proof}
+Duplicate the clauses and use the bounded-degree occurrence graph of Garey, Johnson and Stockmeyer in the form recorded in \cite{half,gjs}. It has $6M$ two-state variable-occurrence parts and $2M$ three-state clause parts. A transversal avoiding all cross conflicts exists exactly for a satisfying assignment. The $12M$ cross conflicts consist of $6M$ cyclic consistency constraints and $6M$ literal constraints. Duplication ensures cycles have no singleton occurrence. There are $18M$ valid states altogether.
+
+In $H$ enlarge each of the $8M$ parts to a $q$-clique. Add an anchor part $K_q-ab$ and $p$ untouched copies of $K_q$. Join every filler in the constraint parts to $a$ by a conflict edge. An independent set of size $r+1$ must take both $a,b$, exactly one valid state from each constraint part, and one vertex from every padding part. These choices realize precisely the satisfying transversals. Relative to the balanced union of cliques the changes are the deleted pair $ab$, the $8Mq-18M$ filler conflicts, and the $12M$ original cross conflicts. This gives the displayed weight.
+\end{proof}
+
+For any choices of $q(M),p(M)$ with $n$ polynomial in $M$, polynomial-size monotone circuits for the resulting total extended slices would put $\NP\subseteq\Pp$. Conversely that inclusion supplies all slice circuits by single-weight simulation. Parameters can be hardwired as advice. Under the stronger hypothesis that sparse $3$-SAT has no $2^{o(M)}$-size circuits, taking $\log n=o(M)$ still precludes polynomial-size target circuits. In particular any fixed polynomial choice of $q\ge3$ permits matching-size padding by entire $q$-cliques to place a conditionally hard slice within $q\log n\,g(\log n)$ of $T(n,r)$ for any specified nondecreasing unbounded $g$. Choose $z\ge\sqrt M$ minimally with $zg(z)\ge8M$, so $z=o(M)$, and take $p=2^z$. This hypothesis and the new upper bound leave a range of normalized deficits between a fixed constant and the logarithmic scale.
+
+\begin{thebibliography}{8}
+\bibitem{ab} N. Alon and R. B. Boppana. The monotone circuit complexity of Boolean functions. \emph{Combinatorica} 7 (1987), 1--22. \href{https://web.math.princeton.edu/~nalon/PDFS/Publications/The%20monotone%20circuit%20complexity%20of%20Boolean%20functions.pdf}{Authors' paper}.
+\bibitem{furedi} Z. F\"uredi. A proof of the stability of extremal graphs, Simonovits' stability from Szemer\'edi's regularity. \emph{J. Combin. Theory Ser. B} 115 (2015), 66--71. \href{https://arxiv.org/abs/1501.03129}{Author's paper}.
+\bibitem{tu} M. Tyomkyn and A. J. Uzzell. Strong Tur\'an stability. \emph{Electronic J. Combin.} 22 (2015). \href{https://arxiv.org/abs/1409.8665}{Authors' paper}.
+\bibitem{valiant} L. G. Valiant. Negation is powerless for Boolean slice functions. \emph{SIAM J. Comput.} 15 (1986), 531--535. \href{https://doi.org/10.1137/0215037}{Article}.
+\bibitem{gjs} M. R. Garey, D. S. Johnson and L. Stockmeyer. Some simplified NP-complete graph problems. \emph{Theoret. Comput. Sci.} 1 (1976), 237--267. \href{https://doi.org/10.1016/0304-3975(76)90059-1}{Article}.
+\bibitem{glue} Companion note. \href{https://github.com/whatever60/pequalnp-proofs/blob/research/slice-gluing/notes/clique-slice-bands.tex}{Monotone clique circuits on edge-count bands}. December 2026.
+\bibitem{half} Companion note. \href{https://github.com/whatever60/pequalnp-proofs/blob/research/slice-gluing/notes/dense-half-clique.tex}{Half-clique just below the Tur\'an threshold}. December 2026.
+\end{thebibliography}
+\end{document}

@@ -15,7 +15,7 @@
 \setlength{\emergencystretch}{3em}
 \begin{document}\maketitle
 \begin{abstract}
-On $V=2k$ vertices, consider an exact graph layer with $k+t$ missing edges. We give one predetermined family of such layers whose extended clique functions have polynomial-size monotone circuits exactly when $\NP\subseteq\PP$. The construction works at $t=O(V^\epsilon)$ for every fixed $\epsilon>0$. Every layer with $t=O(\log V)$ has polynomial-size circuits. For the explicit family, polynomial threshold degree is between $t/2$ and $2t$. Standard Boolean sum-of-squares refutation degree has worst-case order $t$, even when the complement has maximum degree three and the maximum clique falls short by a constant times $t$. The latter conclusion uses boundary-expanding parity systems. These degree results give unconditional tests that any proposed circuit lower-bound method on these layers must go beyond.
+On $V=2k$ vertices, consider an exact graph layer with $k+t$ missing edges. We give one predetermined family of such layers whose extended clique functions have polynomial-size monotone circuits exactly when $\NP\subseteq\PP$. The construction works at $t=O(V^\epsilon)$ for every fixed $\epsilon>0$. One polynomial-size monotone circuit serves the entire dense band $h\le k+O(\log V)$, using fixed vertex orders and local minima of the conflict graph. For the explicit family, polynomial threshold degree is between $t/2$ and $2t$. Standard Boolean sum-of-squares refutation degree has worst-case order $t$, even when the complement has maximum degree three and the maximum clique falls short by a constant times $t$. The latter conclusion uses boundary-expanding parity systems. These degree results give unconditional tests that any proposed circuit lower-bound method on these layers must go beyond.
 \end{abstract}
 
 \section{One family, with a specified weight at every length}
@@ -78,6 +78,80 @@ On $\{0,1\}^m$ every monomial of degree less than $m$ has zero correlation with 
 \end{proof}
 The upper bound controls degree. Its sum may have exponentially many monomials. On the two-cycle promise one can detect parity ordinarily by finding the cycle lengths.
 
+\section{One positive circuit for the entire dense band}
+The same small witnesses remove the dependence on the exact input weight. The argument also applies to a general vertex-cover budget $k$ on $V$ vertices, so the clique target in this section is $V-k$.
+
+\begin{theorem}\label{th:orders}
+For $0\le k\le V$ and $t\ge0$, one fan-in-two monotone circuit of size $2^{O(t)}\poly(V)$ computes $(V-k)$-clique simultaneously on all graphs with $h\le k+t$ missing edges. Every acceptance, at any weight, certifies an actual clique. Thus all dense intervals in this range, including their monotone extensions, have polynomial size when $t=O(\log V)$.
+\end{theorem}
+\begin{proof}
+For a total order on the vertices, keep $v$ if every earlier $u$ is joined to $v$ in $G$. This is one positive conjunction per vertex. The kept vertices form a clique, because the later one in any pair has its edge to the earlier one. Each vertex omitted is the later endpoint of some edge of $H$, so at most $h$ vertices are omitted by any order. This proves completeness when $h\le k$.
+
+Suppose now that $\tau(H)\le k<h$, put $s=h-k\le t$, and use Lemma~\ref{lem:witness}. There are $F\subseteq E(H)$ with $|F|\le2s$ and a cover $C$ of $F$ with $|C|\le |F|-s\le s$. Remove from $C$ any vertices off $F$. Give the vertices of $C$ late priority and all other endpoints of $F$ early priority. The latter set has at most $|F|$ vertices, since each edge in $F$ has at most one endpoint off $C$. Hence at most $3s$ priorities were prescribed. In any extension of these priorities every edge in $F$ has its later endpoint in $C$, including edges with both ends in $C$. At most $|C|+h-|F|\le k$ distinct vertices can be omitted.
+
+Fix a family of binary colorings realizing all prescriptions on at most $3t$ vertices. Independent fair colorings succeed on a fixed prescription with probability at least $2^{-3t}$; a union bound gives $O(2^{3t}(t+1)\log(2V))$ colorings. For each coloring order its early vertices and then its late vertices, using the given input vertex names to break ties. Test if at least $V-k$ of the conjunctions are true and OR these results across orders. Thresholds have polynomial-size positive fan-in-two implementations. For a subinterval, two more positive weight thresholds implement the total extension. The same circuit serves all the promised weights before those guards are added.
+\end{proof}
+
+The number of orders has a sharper bound. This also quantifies how often a random order succeeds, and yields a limitation for the construction.
+
+\begin{proposition}\label{prop:randomorder}
+For a graph with a cover of size at most $k$, a uniformly random order finds an independent set of size at least $V-k$ with probability at least $3^{-s}$, where $s=\max(0,h-k)$. A fixed collection of $O(3^t(t+1)\log(2V))$ orders works for the whole band. For nonempty forbidden hyperedges of size at most $a\ge2$, replace $3$ by $2a-1$ and the factor $t+1$ by $O(a(t+1))$.
+\end{proposition}
+\begin{proof}
+Assign each edge to an incident member of a size-$k$ cover. Groups of $d$ assigned edges offer a saving of $d-1$. Take groups or initial segments with at least two edges until the savings sum to $s$. This is possible because a group of size $d$ realizes any integer saving from zero through $d-1$. Let the retained owners be $C$, write $d_c$ for their group sizes, and call the selected edges $F$. An order succeeds whenever every endpoint of $e\in F$ outside $C$ precedes the owner of $e$. Then the last vertex of each selected edge belongs to $C$; deleting all last vertices deletes at most $|C|+h-|F|\le k$ vertices. The remaining set contains no forbidden edge.
+
+Give each vertex an independent uniform priority in $[0,1]$. Condition on the priorities $u_c$ of the owners. A nonowner shared by several groups is required to precede their minimum priority. This minimum is at least their product. Multiplying over the independent nonowners, the conditional success probability is at least $\prod_c u_c^{(a-1)d_c}$. Integration gives
+\[
+ \prod_c\frac{1}{1+(a-1)d_c}\ \ge\ (2a-1)^{-\sum_c(d_c-1)}=(2a-1)^{-s}.
+\]
+Here $1+(a-1)d\le(2a-1)^{d-1}$ for $d\ge2$. It suffices to hit the priority conditions on $F$, rather than every full graph. A pattern is specified by at most $2t$ edges, their owners and their common vertex labels; for fixed $a$ there are $\exp(O(at\log(2V)))$ patterns since each edge is a list of at most $a$ vertex labels with its owner listed first. Independent repetitions and a union bound prove the assertion. For $t=0$ one order suffices. The conjunction for a vertex in the hypergraph version tests the presence of the allowed bit of every hyperedge whose last vertex it is.
+\end{proof}
+
+The probability base is sharp for general budgets. Take $s$ disjoint pairs of $a$-edges, each pair sharing just one vertex, and budget $k=s$. An optimal order must place the shared vertex last in each of the $s$ disjoint $(2a-1)$-vertex sets. Its probability is exactly $(2a-1)^{-s}$.
+
+There is an exponential requirement on the half-clique layers themselves for any construction that takes a union of these order tests. Put a $2t$-cycle in $H$ and add a matching covering every other vertex, for $t\ge2$ and even $V\ge2t$. This has $h=V/2+t$ and independence number $V/2$. To attain it the local minima on the cycle must occupy one of its two alternating vertex sets. In any fixed phase, the middle vertex of each of $\lfloor 2t/3\rfloor$ disjoint consecutive triples is prescribed to be either the smallest or the largest. Under random relabelling these independent tests have probability $1/3$ each. Hence every fixed collection covering all relabelled copies has at least $3^{\lfloor2t/3\rfloor}/2$ orders. This lower bound pertains to the order construction. The gate complexity of the best unrestricted circuit is a separate question.
+
+There is also a small symmetric upper bound in the unbounded fan-in threshold basis.
+\begin{corollary}\label{cor:centers}
+For $t\le k$ and $h\le k+t$, a cover of size at most $k$ exists exactly when some $t$-element set $C$ satisfies $|E(H[V\setminus C])|\le k-t$. On this band one OR of $\binom Vt$ positive thresholds in the present edges therefore suffices.
+\end{corollary}
+\begin{proof}
+Given a cover criterion as in Theorem~\ref{th:orders}, the $r=|C|$ chosen centers leave at most $k-r$ edges outside $C$. When $h\le k$ start with $C=\varnothing$. Until $r=t$, add an endpoint of a remaining outside edge if one exists, and any unused vertex otherwise. The inequality persists because $t\le k$. Conversely include all $t$ centers and one endpoint per remaining edge. The inequality is the positive threshold $|E(G[V\setminus C])|\ge\binom{V-t}2-(k-t)$, with the threshold taken as zero if the right side is negative.
+\end{proof}
+The fixed tie-breaking order in Theorem~\ref{th:orders} can break symmetry among a large set of input names. On the explicit family with $p=2^M$, this gives polynomial-size unrestricted monotone circuits even for the entire band, while every vertex-symmetric threshold circuit for the single total slice has size $\exp(\Theta((\log V)^2))$, as shown in the companion symmetry note.
+
+\section{Unconditional obstructions to gluing near the same threshold}
+\begin{theorem}\label{th:positiveports}
+Suppose the monotone $m$-bit function $f$ has a nondeterministic fan-in-two Boolean verifier of size $L$. For $M=O(m+L)$ there is a monotone projection to half-clique with $V=20M+4m+2p$, for every $p\ge0$. Each input occurs on just one present-edge bit. The complement has maximum degree three, equals a matching off the $O(M+m)$ core, and has exactly
+\[
+             V/2+14M+2m-|x|
+\]
+edges. In particular, every single circuit for the indicated $m+1$ layers inherits the monotone complexity of $f$.
+\end{theorem}
+\begin{proof}
+Write a fixed $3$-CNF verifying $f(y)$ on witness and gate variables by the usual constant-size clauses per gate. Every $y_i$ has a positive occurrence, which can be ensured by adding the tautology $(y_i\lor\neg y_i\lor y_i)$. Use the occurrence graph and $2M$ isolated vertices of Theorem~\ref{th:equiv}. For each input $i$ introduce an extra isolated vertex $a_i$ plus a disjoint triangle. Join $a_i$ by a conflict edge to the true state of one occurrence of the positive literal $y_i$ exactly when $x_i=0$. This state previously had degree two since the clause edge attaches to the incompatible state. To meet the half threshold, an independent set must saturate every original part, must contain every isolated anchor, and must take one vertex from each added triangle. Thus the extra edges impose $y\le x$. Monotonicity gives $f(x)=1$ exactly when a witness exists. Each anchor and triangle add four vertices, three fixed edges and one input-dependent edge. Matchings preserve the surplus and half threshold.
+\end{proof}
+
+\begin{corollary}\label{cor:neardensehard}
+For every $\epsilon>0$ there are arbitrarily large half-clique graphs and an interval contained in $h\le V/2+O((\log V)^{2+\epsilon})$ on which every simultaneous monotone detecting circuit has superpolynomial size. The lower bound already holds on the subcubic complements of Theorem~\ref{th:positiveports}.
+\end{corollary}
+\begin{proof}
+At prime input lengths $m$, the Harnik--Raz function used by Cavalar, Kumar and Rossman requires $\exp(\Omega(\sqrt m/\log m))$ gates \cite{ckr}. Its certificates are polynomials of degree $c-1$, where $c=O(\sqrt m/\log m)$. Their values at $j=1,\dots,k$, $k=\lfloor\sqrt m\rfloor$ (with the paper's integer rounding), must all lie in the support of the input and must include at least $k/2$ distinct field elements. Verify this in $O(m\log^3(2m))$ Boolean gates. Horner evaluation at these public field points uses $O(kc)$ multiplications by constants and additions modulo $m$, each costing $O(\log^2 m)$ gates by elementary arithmetic. To read the $k$ requested bits in one batch, sort $m+k$ tagged records (one field address per input bit and per request, with the data record first at equal addresses) using Batcher's $O(m\log^2 m)$ comparators \cite{batcher}. A comparison of $O(\log m)$-bit records costs $O(\log m)$ gates. In a scan, copy the latest data bit, reject a request with data bit zero, and count distinct requested addresses by counting data records immediately followed by a request. This adds $O(m\log m)$ gates.
+
+Set $p=2^{\lceil m^{1/(2+\epsilon/2)}\rceil}$. The largest surplus is $O(m\log^3(2m))=O((\log V)^{2+\epsilon})$, whereas $\sqrt m/\log m=\omega(\log V)$. Restriction to the input ports preserves all AND/OR gates and constants.
+\end{proof}
+
+For the actual unrestricted gluing statement, even a theorem limited to the dense bands in Corollary~\ref{cor:neardensehard} would imply $\NP\not\subseteq\PP$. Under the opposite hypothesis all individual extended slices have polynomial monotone circuits by the single-weight simulation, contradicting the corollary after gluing. At $p=0$, a fixed polynomial gluing bound on these port intervals would force an ordinary Boolean circuit lower bound $\exp(\Omega(\sqrt V/\log^{5/2}(2V)))$ for half-clique at infinitely many orders $V$. Indeed, putting $S$ for its ordinary circuit size, all extended slices then have monotone size $O(S)+\poly(V)$ by computing both signs of each gate. The lower bound for the whole interval forces $S$ to be exponential at the stated rate since $V=O(m\log^3 m)$ and $V\ge m$.
+
+\begin{theorem}\label{th:perfectobstruction}
+There are half-clique bands on perfect graphs with polynomial-size extended slices at every individual weight and with simultaneous monotone circuit size $\exp(\Omega(t^{1/4}))$, where $t$ is the maximum surplus of missing edges over $V/2$. Arbitrary matching padding is permitted. One may take $t=O((\log V)^{4+\epsilon})$ and still force superpolynomial simultaneous size.
+\end{theorem}
+\begin{proof}
+On two sets of $n$ vertices use an arbitrary bipartite conflict graph $B$. Adjoin two disjoint triangles and then $p$ isolated edges to the complement. All these graphs and their complements are perfect. Write $k=n+3+p$. By K\H{o}nig's theorem, $\alpha(B)=2n-\nu(B)$ where $\nu$ is maximum matching size. Hence the clique test accepts exactly when $\nu(B)<n$, and $h-k=|E(B)|-n+3$. In the present-edge variables the result computes the Boolean dual of bipartite perfect matching. Interchanging AND with OR and swapping constants preserves size. Rao's Theorem~1 gives the lower bound $\exp(\Omega(\sqrt n))$ \cite{rao}; it continues to hold if accuracy is required only on the two cases $\nu(B)=n$ and $\nu(B)<n/2$. In the latter case the clique exceeds the target by $\Omega(n)$. Inputs with fewer than $n$ edges always lack a perfect matching, so a single extra positive weight threshold extends any circuit correct for $k+3\le h\le k+n^2-n+3$ to the entire projection. This costs $\poly(V)$ gates, which is negligible for the asserted superpolynomial padded examples; alternatively impose correctness throughout $h\le k+n^2-n+3$ and use the projection directly. Set $p=2^{\lceil n^{1/(2+\epsilon/2)}\rceil}$ for the stated logarithmic scale.
+
+Every individual slice on the promise of perfect graphs has an ordinary polynomial-size algorithm for clique number via the Lov\'asz theta function and the sandwich theorem \cite{gls}. The lower and upper integer bounds coincide on this promise, so additive error less than $1/2$ suffices. Replacing input negations on the slice and adding the two weight guards gives a polynomial-size positive extension at that weight. On the fixed bipartite-plus-triangles projection one can simply use bipartite matching. This disproves the perfect-graph version of the gluing implication. For the full OpenGoat statement the single-layer upper bound would have to hold on all graphs.
+\end{proof}
+
 \section{Bounded depth on the same fixed family}
 The reduction in Theorem~\ref{th:equiv} also transfers fixed-width branching programs by literal projections. For $m$ input-reading steps and $q$ states, use variables $z_i$ forced to their input values by unit clauses, and variables $s_{i,a}$ for the program states. Assert a unit clause for the start state. For each instruction, state $a$, and bit $c$, add the three-literal implication
 \[
@@ -129,9 +203,13 @@ Pull back the SoS variables to the signs in Lemma~\ref{lem:mom}. A variable vert
 \end{proof}
 
 \section{Verification and scope}
-The cover reduction and short-witness theorem are in \lean{DenseCliqueCoverKernel} and \lean{DenseCliqueWitness}. \lean{GuardedWitnessPolynomial} constructs an integer multivariate polynomial, proves its total-degree bound, and checks its sign on every Hamming layer. The literal-cycle construction, exact vertex and edge counts, degree bound, ordinary variable indexing, and gap rounding are in \lean{SubcubicSatClique}, \lean{SubcubicSatSize}, \lean{OccurrenceCycles}, and \lean{SubcubicSatRounding}. \lean{CliquePermutationProduct} checks the fixed edge count, clique/product equivalence, and change of state names in the cyclic permutation graph. \lean{LocalXorMoments} proves uniqueness of small witnesses, the local parity equations, and positive semidefiniteness of the real moment matrix from the stated expansion hypothesis. The probabilistic existence argument and the transfer to the SoS polynomial system above are paper proofs. The paper-based complexity implications have their hypotheses stated at each use.
+The cover reduction and short-witness theorem are in \lean{DenseCliqueCoverKernel} and \lean{DenseCliqueWitness}. \lean{GuardedWitnessPolynomial} constructs an integer multivariate polynomial, proves its total-degree bound, and checks its sign on every Hamming layer. The literal-cycle construction, exact vertex and edge counts, degree bound, ordinary variable indexing, and gap rounding are in \lean{SubcubicSatClique}, \lean{SubcubicSatSize}, \lean{OccurrenceCycles}, and \lean{SubcubicSatRounding}. \lean{CliquePermutationProduct} checks the fixed edge count, clique/product equivalence, and change of state names in the cyclic permutation graph. \lean{LocalXorMoments} proves uniqueness of small witnesses, the local parity equations, and positive semidefiniteness of the real moment matrix from the stated expansion hypothesis. The simultaneous fan-in-two circuit, with the explicit perfect-hash bound, is checked in \lean{DenseCliqueOrders} and \lean{DenseOrderCircuits}. \lean{ParityThresholdDegree} checks the real parity correlation obstruction. The sharper success probability for random orders is a paper argument. The probabilistic existence argument and the transfer to the SoS polynomial system above are paper proofs. The paper-based complexity implications have their hypotheses stated at each use.
 
 \begin{thebibliography}{12}
+\bibitem{ckr} B. Cavalar, M. Kumar and B. Rossman. Monotone circuit lower bounds from robust sunflowers. \emph{Algorithmica} 84 (2022). \href{https://arxiv.org/abs/2012.03883}{Authors' paper}.
+\bibitem{batcher} K. E. Batcher. Sorting networks and their applications. \emph{AFIPS Spring Joint Computer Conference} (1968), 307--314. \href{https://doi.org/10.1145/1468075.1468121}{Article}.
+\bibitem{rao} A. Rao. Monotone circuit lower bounds from spread matchings. \emph{ECCC} TR26-129, revision 5 (2026). \href{https://eccc.weizmann.ac.il/report/2026/129/}{Author's report}.
+\bibitem{gls} M. Gr\"otschel, L. Lov\'asz and A. Schrijver. The ellipsoid method and its consequences in combinatorial optimization. \emph{Combinatorica} 1 (1981), 169--197. \href{https://doi.org/10.1007/BF02579273}{Article}.
 \bibitem{gjs} M. R. Garey, D. S. Johnson and L. Stockmeyer. Some simplified NP-complete graph problems. \emph{Theoretical Computer Science} 1 (1976), 237--267. \href{https://doi.org/10.1016/0304-3975(76)90059-1}{Article}.
 \bibitem{valiant} L. G. Valiant. Negation is powerless for Boolean slice functions. \emph{SIAM Journal on Computing} 15 (1986), 531--535. \href{https://doi.org/10.1137/0215037}{Article}.
 \bibitem{ipz} R. Impagliazzo, R. Paturi and F. Zane. Which problems have strongly exponential complexity? \emph{JCSS} 63 (2001), 512--530. \href{https://cseweb.ucsd.edu/~paturi/myPapers/pubs/ImpagliazzoPaturiZane_2001_jcss.pdf}{Authors' paper}.
