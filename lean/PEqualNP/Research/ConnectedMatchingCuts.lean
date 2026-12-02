@@ -259,3 +259,30 @@ theorem cycle_balanced (m t : ℕ) (hm : 5 ≤ m) :
     ⟨fun h => lower (restrict_domain _ _ _ h),upper⟩⟩
 
 end MatchingCuts
+
+/-- The general criterion in the closed form used by the project verifier. -/
+theorem PEqualNP.Research.ConnectedMatchingCuts :
+∀ (p q s k : ℕ) (G : Finset (Fin p × Fin q)), 0 < k → k < s →
+  (∀ i j i' j', (i,j) ∈ G → (i',j') ∈ G →
+    Relation.ReflTransGen (fun a b => ∃ c, (a,c) ∈ G ∧ (b,c) ∈ G) i i') →
+  (∃ (u : Fin 3 → Fin p) (v : Fin 3 → Fin q), ∀ i j, (u i,v j) ∈ G ↔ i = j) →
+  let realizes := fun (domain : Finset (Fin p) → Finset (Fin q) → Prop) =>
+    letI : ∀ Z : Prop, Decidable Z := Classical.propDecidable
+    ∃ (n : ℕ) (A C J : Finset (Fin n)) (F : Finset (Fin n × Fin n))
+      (P : Fin p → Fin n × Fin n) (Q : Fin q → Fin n × Fin n),
+      let S := Finset.univ \ (C ∪ J)
+      let L := A.product (C ∪ S)
+      let R := (Finset.univ \ A).product (J ∪ S)
+      Disjoint C J ∧ S.card = s ∧ A.card = C.card + k ∧ Function.Injective P ∧
+      Function.Injective Q ∧ Finset.univ.image P ⊆ L ∧ Finset.univ.image Q ⊆ R ∧
+      F ⊆ L ∪ R ∧ Disjoint F (Finset.univ.image P ∪ Finset.univ.image Q) ∧
+      ∀ X Y, domain X Y →
+        ((∃ a : Equiv.Perm (Fin n), ∀ i, (i,a i) ∈ F ∪ (X.image P ∪ Y.image Q)) ↔
+          ∃ i ∈ X, ∃ j ∈ Y, (i,j) ∈ G)
+  let cover := ∃ r ≤ max k (s-k) + 1,
+    ∃ (U : Fin r → Finset (Fin p)) (V : Fin r → Finset (Fin q)),
+      ∀ i j, (i,j) ∈ G ↔ ∃ h, i ∈ U h ∧ j ∈ V h
+  (realizes (fun X Y => X.card + Y.card ≤ 2) ↔ cover) ∧
+    (realizes (fun _ _ => True) ↔ cover) := by
+  intro p q s k G hk hks hc ht
+  exact MatchingCuts.connected_interface G s k hk hks hc ht
