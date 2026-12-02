@@ -175,7 +175,43 @@ This bound is attained with polynomially many ordinary gates. Put $d=w+1$ and $t
 \]
 Thus the exact minimum number of negations is $\lceil\log_2(1+\lfloor m/(w+1)\rfloor)\rceil$. When $t=0$ there are no extra bits. The weight identity and lower bound have Lean proofs. The circuit-size assertion for the upper bound invokes the published inverter theorem. A reduction seeking to transfer few-negation lower bounds to individual layers can use this tradeoff to test the cost of retaining each input explicitly.
 
-\section{A tractable dense strip and a remaining question}
+\section{How many negations does gluing actually need?}
+Let $w=b-a$ be the width of an interior band and $m$ the number of edge bits. Throughout this section $\log$ means $\log_2$. Allow the final gluing circuit to use unary NOT as well as fan-in-two AND and OR. Its input data remain positive circuits of size at most $s$ for the individual extended slices.
+
+\begin{proposition}\label{prop:blocksigns}
+For every fixed nonnegative integer $c$, polynomial-size gluing is possible with at most $\max\{0,\lceil\log(w+1)\rceil-c\}$ NOT gates. This holds for every monotone predicate on $m$ bits. More generally, $h$ NOT gates suffice for size
+\[
+   (m+w+s+2)^{O(1)}(m+1)^{\lceil(w+1)/2^h\rceil-1}
+\]
+when $0\le h\le\lceil\log(w+1)\rceil$.
+\end{proposition}
+\begin{proof}
+Partition the $w+1$ weights into at most $2^h$ consecutive blocks of length at most $D=\lceil(w+1)/2^h\rceil$. Glue each block positively by the preceding recurrence. To select its answer, compute both signs of each of the $h$ binary digits of the block index. Process the digits from most to least significant. For each possible prefix, the next digit is given by a single positive input-weight threshold at the boundary of the two halves of that prefix. Combine the corresponding threshold with the already available signed prefix and take an OR over prefixes. A single NOT gives the other sign of the new digit. Missing or out-of-range boundaries give constants. Combining the resulting signed block indices with the block circuits yields the answer throughout the promise. There are $O(w+1)$ prefixes. For fixed $c$, every block has bounded length since $D\le 2^c$.
+\end{proof}
+
+The complete gate construction is also verified in \src{Research/WeightBlockSelector}{WeightBlockSelector}. With $2^h$ blocks of at most $D$ weights, its bound is
+\[
+ 2^h\big((m+1)^{D-1}(s+2m^2+6)+2+2m^2+10\big)+2
+\]
+gates, exactly $h$ of them NOTs. The selector alone, given shared threshold wires, computes every block equality with at most $8\cdot 2^h-7$ additional gates.
+
+\begin{corollary}\label{cor:loglogsaving}
+Fix $\epsilon>0$. Suppose full CLIQUE admits a polynomial gluing bound in $m+s+2$ on all interior intervals, with up to
+\[
+  \left\lfloor \log w-2\log\log w-(2+\epsilon)\log\log\log w\right\rfloor
+\]
+NOT gates allowed for all sufficiently large $w$. Then $\NP\not\subseteq\Ppoly$. In particular the simpler saving $(2+\epsilon)\log\log w$ suffices. This implication uses Theorem~3.2 of Karde\c{s}'s 2026 preprint \cite{kardes}.
+\end{corollary}
+\begin{proof}
+Apply that theorem with $\epsilon/2$. It gives a monotone single-output family $f$ in $\NP$ whose polynomial-size circuits at input length $w$ need at least $\log w-2\log\log w-(2+\epsilon/2)\log\log\log w$ negations for all sufficiently large lengths, up to integer rounding. The positive-input-port reduction in the companion half-clique note (Theorem~5.1 of \cite{half}) applies to its polynomial-size nondeterministic verifier. It places $f$ on a subcube of graph inputs of polynomial order in $w$, with one free present-edge bit per input and all other bits constant. Its full range of weights has width exactly $w$. The dense half-clique interval is strictly above the minimum clique layer and below the complete graph weight for all large $w$. Under $\NP\subseteq\Ppoly$ all its unrestricted individual extended slices have positive circuits bounded by one polynomial. The assumed gluing followed by substitution of the input ports would give polynomial-size circuits for $f$ with the smaller negation budget. The difference $(\epsilon/2)\log\log\log w$ eventually exceeds any rounding loss.
+\end{proof}
+
+The distinction between full and restricted inputs affects the numerical target. Theorem~1.1 of the same preprint gives a monotone family in $\mathsf P$ with a lower bound $\log w-(4+\epsilon/2)\log\log w$. On its named port subcube every individual slice has a polynomial-size positive extension unconditionally, by evaluating the polynomial-time function on the free bits and applying single-weight simulation. Consequently even a saving of $(4+\epsilon)\log\log w$ is impossible for a general method that only assumes easy slices on a restricted domain. Corollary~\ref{cor:loglogsaving} uses full CLIQUE slices. Proposition~\ref{prop:blocksigns} achieves any fixed saving with the same polynomial-size convention.
+
+\paragraph{What improvements in monotone lower bounds would buy.}
+Suppose an infinite sequence of monotone predicates on $u$ inputs have polynomial-size nondeterministic verifiers and monotone size $2^{\Omega(u^\beta)}$ for some fixed $0<\beta\le1$. For every fixed $\eta>0$, a polynomial gluing theorem for full CLIQUE that saves $(1/\beta+\eta)\log\log w$ negations would then imply $\NP\not\subseteq\Ppoly$. Here is the parameter calculation. Use Karde\c{s}'s recursive majority with this seed. At depth $j$ it uses $w=u(2^{j+1}-1)$ inputs. Its Lemma~2.1 gives the seed's monotone size as a lower bound for size with $j$ negations. Choose $0<\gamma<\beta$ so that $1/\gamma<1/\beta+\eta$, and $j=\lfloor u^\gamma\rfloor$. Then the inherited size is superpolynomial in $w$, while $j=\log w-(1/\gamma)\log\log w+O(1)$. Guess and check certificates through the majority tree to obtain a nondeterministic verifier of size polynomial in $w$. The positive-port argument applies at these lengths even when the seed sequence is nonuniform. Conversely, if $u=O(\log w)$, a truth-table monotone DNF of size $O(u2^u)$ for each seed and the positive majority gates already give polynomial size for the whole tree. This specific amplification therefore requires $u=\omega(\log w)$ to give a superpolynomial bound along a hard subsequence. It identifies both a gain from stronger seed lower bounds and a limit of this construction.
+
+\section{A tractable dense strip}
 
 Write $d=k-1\ge2$ and $T(v,d)$ for the number of edges of the balanced $d$-partite Tur\'an graph. When $v\ge2d+1$ and $v\ge d+3$, Theorem~1.1 of Tyomkyn and Uzzell gives the following consequence of the sharp extremal bound of Brouwer and earlier authors \cite{tyomkyn}. At any weight
 \[
@@ -195,6 +231,7 @@ The exact desk statements for \id{L-meta-123369} and \id{L-meta-123370} passed t
 \bibitem{fischer} M. J. Fischer. The complexity of negation-limited networks. \emph{Automata Theory and Formal Languages}, 1975. \href{https://publications.csail.mit.edu/lcs/pubs/pdf/MIT-LCS-TM-065.pdf}{Author's technical memorandum}.
 \bibitem{gls} M. Gr\"otschel, L. Lov\'asz and A. Schrijver. The ellipsoid method and its consequences in combinatorial optimization. \emph{Combinatorica} 1, 169--197, 1981. \href{https://doi.org/10.1007/BF02579273}{DOI}.
 \bibitem{ipz} R. Impagliazzo, R. Paturi and F. Zane. Which problems have strongly exponential complexity? \emph{Journal of Computer and System Sciences} 63, 512--530, 2001. \href{https://cseweb.ucsd.edu/~paturi/myPapers/pubs/ImpagliazzoPaturiZane_2001_jcss.pdf}{Authors' paper}.
+\bibitem{half} Companion note. \href{https://github.com/whatever60/pequalnp-proofs/blob/research/slice-gluing/notes/dense-half-clique.tex}{Half-clique just below the Tur\'an threshold}. December 2026.
 \bibitem{kardes} G. Karde\c{s}. Nearly optimal negation bounds for monotone Boolean functions. ECCC TR26-354, 2026. \href{https://eccc.weizmann.ac.il/report/2026/354/}{Preprint}.
 \bibitem{tyomkyn} M. Tyomkyn and A. J. Uzzell. Strong Tur\'an stability. \emph{Electronic Journal of Combinatorics} 22, 2015. \href{https://arxiv.org/abs/1409.8665}{Authors' paper}.
 \bibitem{valiant} L. G. Valiant. Negation is powerless for Boolean slice functions. \emph{SIAM Journal on Computing} 15, 1986. \href{https://doi.org/10.1137/0215037}{DOI}.

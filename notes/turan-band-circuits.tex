@@ -16,7 +16,7 @@
 \date{2 December 2026}
 \begin{document}\maketitle
 \begin{abstract}
-Let $T(n,r)$ be the Tur\'an number and $q=\lfloor n/r\rfloor$. For each fixed $C$, a single polynomial-size monotone circuit detects an $(r+1)$-clique on all graphs with at least $T(n,r)-Cq$ edges, with a size bound uniform in $r$. The circuit covers densities at which a clique-free graph can have chromatic number greater than $r$. We use F\"uredi's finite stability theorem to put all obstructions to an independent color class in a bounded number of parts. Two positive neighborhood tests allow a circuit to verify this certificate even though it receives no partition. We prove that the exponent must grow linearly in $C$ when the parts are large. Every prescribed unbounded normalized deficit permits superpolynomial simultaneous size. A separate reduction realizes sparse $3$-SAT on a predetermined single layer $T(n,r)-\Theta(Mq)$ for every $q\ge3$, with $M$ the number of source clauses. Its graph differs inside the parts of a given partition from a complete multipartite graph in exactly one edge.
+Let $T(n,r)$ be the Tur\'an number and $q=\lfloor n/r\rfloor$. For each fixed $C$, a single polynomial-size monotone circuit detects an $(r+1)$-clique on all graphs with at least $T(n,r)-Cq$ edges, with a size bound uniform in $r$. For bounded $q$, a separate random-order argument extends the polynomial regime to $C=O(\log n)$. The circuit covers densities at which a clique-free graph can have chromatic number greater than $r$. We use F\"uredi's finite stability theorem to put all obstructions to an independent color class in a bounded number of parts. Two positive neighborhood tests allow a circuit to verify this certificate even though it receives no partition. We prove that the exponent must grow linearly in $C$ when the parts are large. Every prescribed unbounded normalized deficit permits superpolynomial simultaneous size. A separate reduction realizes sparse $3$-SAT on a predetermined single layer $T(n,r)-\Theta(Mq)$ for every $q\ge3$, with $M$ the number of source clauses. Its graph differs inside the parts of a given partition from a complete multipartite graph in exactly one edge.
 \end{abstract}
 
 \section{A circuit for the entire band}
@@ -96,10 +96,78 @@ For completeness, use F\"uredi's partition on an input with $\alpha(H)\le r$. Fo
 
 For soundness, if the outer test accepts, take $J$ to consist of every vertex with $a_u>5q/4$, permitted by Lemma~\ref{lem:degrees}. Whichever $K$ and list succeeds, all pairs in $U$ have exactly one signal true. The list represents $b$ distinct classes. Each of the at most $r-b$ remaining classes is a clique of $H$ by the pair condition. The region formed by the $b$ marked classes together with $J\cup K$ has independence number at most $b$ by the subset condition. Hence $\alpha(H)\le r$.
 
+For the large-$q$ construction there is also a vertex-symmetric implementation with unbounded-fan-in positive threshold gates. Replace the use of the fixed order to count classes by
+\[
+             \sum_{u\in U} \frac1{\#\{v\in U:I_{uv}\}}\le r .
+\]
+On an equivalence relation the sum counts its classes exactly. Extra positive same-class signals can only decrease the sum. The reciprocal threshold construction above treats all vertices equally; each binary column takes a symmetric threshold of the eligible input signals and the preceding carry signals. All remaining gates range over all tuples or all subsets of the designated size. Any vertex permutation permutes these gates and fixes the output. The circuit has $n^{O(C+1)}$ gates in that basis.
+
 \subsection{Small parts}
 For $q<10^4(C+1)$ the band width $Cq$ is $O((C+1)^2)$. There is an ordinary $n^{O(Cq+1)}$-size circuit deciding the promised clique problem. In every no-instance, F\"uredi's partition differs from a disjoint union of cliques in $A+B\le3Cq$ pairs. Guess a set $Z$ of at most $6Cq$ vertices containing their endpoints and check that $H-Z$ is a disjoint union of cliques. Given such a set, compute $\alpha(H)$ exactly. Enumerate the independent subsets $S$ of $Z$; add to $|S|$ one for each remaining component with a vertex having no neighbor in $S$. Take the maximum. A certificate with maximum at most $r$ exists exactly on the no-instances of the promise.
 
 On each exact weight in $[h_T,h_T+Cq]$, Valiant's single-weight simulation replaces the ordinary circuit by one of monotone size $O(s)+\operatorname{poly}(n)$ for its total extension \cite{valiant}. Apply fixed-width gluing to the positive monotone predicate $\alpha(H)\le r$ in the missing-edge bits. Its recurrence costs at most $(\binom n2+1)^{Cq}(s+\operatorname{poly}(n))$ gates \cite{glue}. Weights below $h_T$ have $\alpha(H)>r$ by Tur\'an. If the upper endpoint exceeds the number of input bits, truncate it. Dualizing proves Theorem~\ref{th:main}.
+
+\section{Logarithmic normalized deficit with bounded part size}
+There is a different upper bound whose polynomial exponent is absolute. In particular fixed $q$ permits a logarithmic factor beyond the extremal scale, independently of the clique target.
+\begin{theorem}\label{th:boundedq}
+On the whole band of Theorem~\ref{th:main}, one monotone circuit has size
+\[
+       2^{O((q+1)^6+C(q+1)^5)}\,n^{O(1)}.
+\]
+Consequently, for each fixed $q$ and each fixed $c$, the band down to $T(n,r)-cq\log n$ has a polynomial-size simultaneous circuit. Combining this theorem for $q<10^4(C+1)$ with Theorem~\ref{th:main} for the other $q$ gives $2^{O((C+1)^6)}n^{O(C+1)}$ uniformly over all $q$.
+\end{theorem}
+\begin{proof}
+We now work directly with independent sets of $H$ and positive gates in $G$. The predicate $W(H)>r$ is a positive polynomial-size test by dualizing the weighted threshold above. It implies $\alpha(H)>r$. For all remaining inputs $W(H)\le r$. The reciprocal identity gives, throughout the band,
+\[
+     r-\frac{2C}{q+1}\le W(H)\le r,\qquad
+     \sum_v (a_v-q)(a_v-q-1)/a_v\le2Cq .
+\]
+Put $d=2(q+1)$ and call a vertex high if $a_v>d$. Its summand is at least $a_v/4$, so the sum of the closed degrees of the high vertices is at most $8Cq$. The radius-two neighborhood of all high vertices has size at most $8Cq(d+1)$: the first neighborhood has size at most $8Cq$, and its nonhigh vertices each reach at most $d$ vertices.
+
+For a fixed total vertex order retain every vertex earlier than every conflict neighbor. The resulting set is independent at every input; its vertex tests are positive conjunctions of edges of $G$. Let $X$ be the number retained under a uniform random order, so $\mathbb E X=W(H)$. We show that every yes-input passing the preceding bounds has success probability at least $2^{-O(d^6+Cd^5)}/n$.
+
+Choose a maximal family of induced three-vertex paths whose vertices are all nonhigh, whose vertex sets are disjoint, and with no edges between different paths. Put
+\[
+     m=\left\lceil\tfrac32\binom{3d}{3}\left(1+\tfrac{2C}{q+1}\right)\right\rceil.
+\]
+If there are at least $m$ paths, use any $m$ of them. For each path, whenever all three of its vertices precede their external neighbors, rearrange their three ranks to put its center last, preserving the order of the two leaves. This can only improve $X$. On the stated event the leaves are now both retained. Previously exactly one vertex was retained unless the center was already last. No external vertex changes its retention status, as every external neighbor follows an incident path vertex throughout the rearrangement. Operations on different paths preserve one another's triggering events because the paths have no edges between them.
+
+The triggering event has probability at least $1/\binom{3d}{3}$ since the union of the three closed neighborhoods has size at most $3d$. Conditional on the event, all six relative orders are equally likely. The expected improvement is therefore at least $2/(3\binom{3d}{3})$ per path. By addition the rearranged order has mean at least $r+1$ and succeeds with probability at least $1/n$. Each order has at most $6^m$ preimages under all rearrangements, since the ranks of vertices can only have been permuted inside the chosen triples. The original uniform success probability is at least $6^{-m}/n$.
+
+Otherwise let $B$ be all vertices of noncomplete connected components in $H$. Each lies on an induced three-vertex path: a nonuniversal vertex starts such a shortest path, and a universal vertex of a noncomplete component sees two nonadjacent neighbors. Vertices lying on a path containing a high vertex are within the radius-two neighborhood already counted. Every other such path touches, or has an edge into, a chosen path by maximality. Its vertices can be reached in at most three steps from a chosen triple using only nonhigh vertices. Hence
+\[
+              |B|\le8Cq(d+1)+3m d^3 = O(d^6+Cd^5).
+\]
+Here a closed neighborhood in the nonhigh subgraph has size at most $d$, so three steps from one vertex reach at most $d^3$ vertices. Place the members of a maximum independent set of $H[B]$ before the other members of $B$. This event has probability at least $2^{-|B|}$ in a uniform order. Every such member is retained. Each remaining complete component contributes exactly one vertex for every order. On a yes-input this attains at least $r+1$.
+
+Finally, independent orders and a union bound over at most $2^{\binom n2}$ labelled graphs give a fixed family of $2^{O(d^6+Cd^5)}n^{O(1)}$ orders. Take the OR of their positive count tests and the $W(H)>r$ test. Every acceptance certifies an independent set of size at least $r+1$.
+\end{proof}
+
+The exponential dependence on $C$ for fixed $q\ge2$ is necessary for the order tests in this proof. Write $q=u+v$ with $u=\lfloor q/2\rfloor$. Blow up the vertices of a $2s$-cycle alternately to cliques of sizes $u,v$ in $H$, joining neighboring cliques completely, and pad by $p$ disjoint $q$-cliques. Use $r=s+p-1$ and take $s+p-1>q$. Then $\lfloor n/r\rfloor=q$ and
+\[
+       e(H)-h_T=suv-q(q+1)/2,\qquad \alpha(H)=r+1 .
+\]
+Indeed each successive pair of blobs accounts for $\binom q2+uv$ edges. The first vertex of a blob can contribute only if its priority is earlier than the first priorities of both neighboring blobs. The cycle must therefore alternate minima and maxima for an order to succeed. In either phase, each of $\lfloor2s/3\rfloor$ disjoint consecutive triples of blobs prescribes one extreme for its middle blob. Under a random labeling the induced orders in the triples are independent. In each triple a conflicting order has positive probability bounded below by a constant depending only on $q$. Thus at least $\exp(\Omega_q(s))$ orders are needed to hit all relabelings. The Caro--Wei test alone also fails on these inputs for large $s$: the contribution of the cycle is $s[u/(u+2v)+v/(v+2u)]<s$ by a fixed positive fraction. This is a bound on order tests; the gate complexity of the best general monotone circuit is a stronger question.
+
+\subsection{When a near-balanced partition exists on the input}
+The dependence on the part size improves substantially whenever the conflict graph actually admits a partition having few crossing conflicts. The partition can depend on the input, and the circuit only receives the edges of $G$.
+\begin{theorem}\label{th:hidden}
+Suppose $V$ has a partition into $r$ parts of sizes between $q/2$ and $2q$, with at most $Cq$ crossing edges in $H$. Internal edges are arbitrary. There is one monotone circuit of size $(q+1)^{O(C+1)}n^{O(1)}$ for $(r+1)$-clique on all such inputs. The circuit always outputs a correct positive certificate when it accepts. The exponent of $n$ is absolute.
+\end{theorem}
+\begin{proof}
+Fix a yes-input, its partition and an independent set $S$ of size $r+1$. Let $c_i$ count the incidences of crossing edges in part $i$ of size $n_i$, so $\sum_i c_i\le2Cq$. Call part $i$ heavy when $c_i\ge n_i/2$. There are $h\le8C$ heavy parts. Write $s_i=|S\cap V_i|$. The heavy occupants and the extra occupants in light parts satisfy
+\[
+   \sum_{i\ {\rm heavy}}s_i+\sum_{i\ {\rm light}}(s_i-1)_+\ge h+1 .
+\]
+Take exactly $h+1$ units from this sum. A unit in a heavy part requires one selected vertex of $S$ there. If $e_i>0$ units come from a light part, select $e_i+1$ of its vertices in $S$ and call this part special. If there are $\ell$ such light parts, the set $Z$ of selected vertices has size $h+1+\ell\le 2(h+1)$ and is independent. Together with one vertex from each of the $r-h-\ell$ ordinary light parts it gives $r+1$ vertices.
+
+To analyze a uniform vertex order, use independent uniform priorities in $[0,1]$. Form $U$ from the heavy and special parts and all endpoints of crossing edges. Then $Z\subseteq U$, every conflict neighbor of $Z$ belongs to $U$, and $|U|\le 2q(h+\ell)+2Cq=O((C+1)q)$. Put $\tau=1/(4q)$. Require priorities in $Z$ to be below $\tau$ and those in $U\setminus Z$ to be above $\tau$. This event has probability
+\[
+    \tau^{|Z|}(1-\tau)^{|U|-|Z|}\ge(q+1)^{-O(C+1)}.
+\]
+All vertices of $Z$ are retained by the local-minimum test. In each ordinary light part, a vertex incident to a crossing edge now has its priority conditioned above $\tau$. The other priorities in that part are unchanged. Consequently the probability that the earliest vertex has no crossing edge is at least $1-c_i/n_i$. These events are independent between parts, even after the stated conditioning on individual priorities. Their joint probability is at least $\exp(-2\sum_i c_i/n_i)\ge\exp(-8C)$, using $c_i/n_i<1/2$. Each such earliest vertex is retained. This proves the single-order success bound on every promised yes-input. As before a union bound over all labelled graphs gives the fixed order family and its positive circuit.
+\end{proof}
+For $q\ge10^4(C+1)$ every no-input in the original edge-count band has a partition satisfying this theorem with $2C$ in place of $C$. This follows from the edit and imbalance bounds in Section~1, including $n_i\le q+1+2\sqrt{Cq}$. To obtain the same size bound on the unrestricted band it remains to handle yes-inputs with no such partition. The anchored examples in Theorem~\ref{th:monolower} already have a public balanced partition and show that an exponent linear in $C$ on the $(q+1)$ factor is necessary in general (even allowing an arbitrary fixed polynomial in $n$).
 
 \section{A sharp change at unbounded normalized deficit}
 \begin{theorem}\label{th:monolower}
@@ -108,10 +176,26 @@ For each fixed $k\ge3$ there are arbitrarily large orders $n$ and an interval in
 \begin{proof}
 Start with $k$-clique on an arbitrary graph $X$ with $N$ vertices. Let $q=k^2N^2$, $r=k+1$ and $n=rq$. Give each of $k$ parts one copy of every vertex of $X$ and then $q-N$ fillers. In $H$ these parts are cliques. The last part is $K_q-ab$. Join $a$ to every filler. Between original representatives of different parts put a conflict exactly when the two names agree or their pair is absent from $X$. There are no other conflicts. Reaching $r+1$ independent vertices forces both anchors and a consistent transversal of the $k$ parts. Thus it detects precisely a $k$-clique of $X$. Every present-edge bit of $G$ is a constant or an original present-edge bit of $X$.
 
-The excess of $e(H)$ over $h_T$ is $k(q-N)-1$ plus a quantity between $0$ and $\binom{k}{2}N^2\le q/2$. All images lie in the indicated band. Restricting any circuit to this projection gives a monotone circuit for $k$-clique at order $N$. For each fixed $k$, Alon and Boppana's Theorem~3.16 gives $N^{k-o(1)}$ AND gates as $N\to\infty$ \cite{ab}. Since $n=(k+1)k^2N^2$, this gives $n^{k/2-o(1)}$ for fixed $k$. Taking successively larger $k$, choose $N$ large enough both for this bound to exceed $n^{k/3}$ and for $g(n)\ge k+1$. This gives the second assertion.
+The excess of $e(H)$ over $h_T$ is $k(q-N)-1$ plus a quantity between $0$ and $\binom{k}{2}N^2\le q/2$. All images lie in the indicated band. Restricting any circuit to this projection gives a monotone circuit for $k$-clique at order $N$. For each fixed $k$, Alon and Boppana's Theorem~3.16 gives $N^{k-o(1)}$ AND gates as $N\to\infty$ \cite{ab}. Since $n=(k+1)k^2N^2$, this gives $n^{k/2-o(1)}$ for fixed $k$. Taking successively larger $k$, choose $N$ large enough both for this bound to exceed $n^{k/3}$ and for $g(n)\ge k+1$. This gives the second assertion. One can also require $r=q$ by adding $q-k-1$ untouched conflict cliques of size $q$. Each adds exactly one to the independent-set target and the maximum attainable size. The normalized deficit stays the same, $n=q^2$, and the inherited lower bound is $n^{k/4-o(1)}$ for each fixed $k$. Thus large clique targets exhibit the same change of regime.
 \end{proof}
 
 Together, Theorems~\ref{th:main} and~\ref{th:monolower} identify the threshold for a polynomial simultaneous bound uniform over clique targets. They also rule out a monotone size bound $f(C)n^d$ for a single absolute exponent $d$ and arbitrary finite $f$. A gluing theorem as in \id{L-meta-123075} restricted to any specified unbounded $g(n)$ in Theorem~\ref{th:monolower} would still imply $\NP\not\subseteq\Pp$: if $\NP\subseteq\Pp$, single-weight simulation provides one common polynomial upper bound on all the individual extended slices, contradicting their proposed gluing on this family. The hard intervals here are strictly interior for sufficiently large $N$. Their deficits are positive, their edge counts exceed $\binom{r+1}{2}$, and their upper endpoint is below $T(n,r)$. The restriction to an interval in this theorem does not identify a hard individual layer unconditionally.
+
+\begin{corollary}\label{cor:polylogparts}
+For every $\epsilon>0$ there are superpolynomially hard simultaneous bands with
+\[
+ q=O\big((\log n)^{3+\epsilon}\big),\qquad
+ C=O\big(\log n/\sqrt{\log\log n}\big).
+\]
+Thus the logarithmic normalized width available for constant $q$ can already fail at a polylogarithmic part size.
+\end{corollary}
+\begin{proof}
+Fix $0<\eta<1/2$, put $\alpha=1/2-\eta$ and $k=\lfloor N^\alpha\rfloor$. The monotone lower bound of B\l asiok and Meierh\"ofer gives size $N^{\Omega_\eta(k)}$ for exact $k$-clique. In their Theorem~3 take both clique parameters equal to $k$ and a sufficiently small positive constant in their bound $k^2<N^{1-\delta}/\log N$ \cite{bm}.
+
+Color the $N$ vertices with $k$ colors. A given $k$-set receives all colors with probability $k!/k^k\ge e^{-k}$. The union bound gives a fixed family of $O(e^k k\log(2N))$ colorings hitting every $k$-set. For each coloring use one constraint part per color and give each source vertex just one representative, in its own color. Set $q=\lceil N^2/k\rceil$ and fill each part to size $q$. The anchor construction from Theorem~\ref{th:monolower} detects a colorful clique. Its deficit is $kq-N-1$ plus at most $\binom N2$ conflicts, hence at most $2kq$. One simultaneous target circuit of size $S$ would give a source circuit of size $O(e^k k\log(2N)(S+1))$ by taking the OR over the fixed colorings. The source lower bound therefore gives $S=N^{\Omega_\eta(k)}$.
+
+Pad by $p=2^{\lceil k\sqrt{\log_2 N}\rceil}$ untouched $q$-cliques. Then $\log n=\Theta(k\sqrt{\log N})$ and the inherited lower bound exceeds every fixed power of $n$. Moreover $q=O((\log n)^{2/\alpha-1})$. Choose $\eta$ small enough that $2/\alpha-1<3+\epsilon$.
+\end{proof}
 
 \section{A fixed hard layer for every part size}
 \begin{theorem}\label{th:hard}
@@ -127,10 +211,24 @@ Duplicate the clauses and use the bounded-degree occurrence graph of Garey, John
 In $H$ enlarge each of the $8M$ parts to a $q$-clique. Add an anchor part $K_q-ab$ and $p$ untouched copies of $K_q$. Join every filler in the constraint parts to $a$ by a conflict edge. An independent set of size $r+1$ must take both $a,b$, exactly one valid state from each constraint part, and one vertex from every padding part. These choices realize precisely the satisfying transversals. Relative to the balanced union of cliques the changes are the deleted pair $ab$, the $8Mq-18M$ filler conflicts, and the $12M$ original cross conflicts. This gives the displayed weight.
 \end{proof}
 
-For any choices of $q(M),p(M)$ with $n$ polynomial in $M$, polynomial-size monotone circuits for the resulting total extended slices would put $\NP\subseteq\Pp$. Conversely that inclusion supplies all slice circuits by single-weight simulation. Parameters can be hardwired as advice. Under the stronger hypothesis that sparse $3$-SAT has no $2^{o(M)}$-size circuits, taking $\log n=o(M)$ still precludes polynomial-size target circuits. In particular any fixed polynomial choice of $q\ge3$ permits matching-size padding by entire $q$-cliques to place a conditionally hard slice within $q\log n\,g(\log n)$ of $T(n,r)$ for any specified nondecreasing unbounded $g$. Choose $z\ge\sqrt M$ minimally with $zg(z)\ge8M$, so $z=o(M)$, and take $p=2^z$. This hypothesis and the new upper bound leave a range of normalized deficits between a fixed constant and the logarithmic scale.
+For any choices of $q(M),p(M)$ with $n$ polynomial in $M$, polynomial-size monotone circuits for the resulting total extended slices would put $\NP\subseteq\Pp$. Conversely that inclusion supplies all slice circuits by single-weight simulation. Parameters can be hardwired as advice. Under the stronger hypothesis that sparse $3$-SAT has no $2^{o(M)}$-size circuits, taking $\log n=o(M)$ still precludes polynomial-size target circuits. In particular any fixed polynomial choice of $q\ge3$ permits matching-size padding by entire $q$-cliques to place a conditionally hard slice within $q\log n\,g(\log n)$ of $T(n,r)$ for any specified nondecreasing unbounded $g$. Choose $z\ge\sqrt M$ minimally with $zg(z)\ge8M$, so $z=o(M)$, and take $p=2^z$. For every fixed $q\ge3$, Theorem~\ref{th:boundedq} and this conditional lower bound put the transition at the logarithmic scale up to any prescribed unbounded factor. For growing part sizes the simultaneous lower bound of Theorem~\ref{th:monolower} already applies at arbitrarily slowly growing normalized deficits.
+
+\paragraph{One free edge per input.}
+The same construction gives a sharper unconditional bound for constant part size. For a monotone function $f$ with $m$ inputs and a nondeterministic verifier of size $L$, fix a $3$-CNF for $f(y)$ of $M=O(L+m)$ clauses. Ensure each $y_i$ has a positive occurrence using a tautological clause. In Theorem~\ref{th:hard}, connect the anchor $a$ by one conflict to the true state of such an occurrence if $x_i=0$. Both anchors are forced, so the satisfying transversals now express $\exists y\le x\;f(y)=1$. This is equivalent to $f(x)=1$. The conflicting pair was absent in the original construction since its endpoint is a valid state. Each $x_i$ is therefore used on exactly one present-edge port and the deficit is exactly
+\[
+                  8Mq-6M-1 +m-|x|.
+\]
+Apply the Harnik--Raz function with its $O(m\log^3(2m))$-size verifier and $\exp(\Omega(\sqrt m/\log m))$ monotone lower bound as in \cite[Corollary 5.2]{half} and \cite{ckr}. At every fixed $q\ge3$, for every $\epsilon>0$, choosing $p=2^{\lceil m^{1/(2+\epsilon/2)}\rceil}$ gives unconditionally superpolynomial simultaneous size on a band with $C=O((\log n)^{2+\epsilon})$. The width of the image in absolute edge counts is exactly $m$. The hypothesis on sparse SAT in the preceding paragraph concerns a single predetermined weight.
+
+\section*{Machine verification}
+\lean{TuranStablePartition} checks the greedy partition inequality underlying F\"uredi's estimate. \lean{TuranStabilityArithmetic} checks the edit and class-size bounds. \lean{TuranDegreeRails} checks the reciprocal identity, the high-degree count and mass bounds and the separation of the two neighborhood tests. \lean{TuranTransversal} and \lean{TuranIndependentExtension} check the avoidance and extension arguments. \lean{TuranCertificate} checks the equivalence relation, the root count and the final bound for independent sets. \lean{TuranOrderExchange} checks how many vertices a rearrangement gains on an induced three-vertex path and that the status outside the path is preserved. \lean{TuranOrderCore} checks that vertices outside isolated cliques lie on such paths and that prioritizing the chosen independent vertices in these components suffices.
+
+\lean{TuranAnchor} checks the clique projection and its saturation argument. \lean{TuranAnchorSize} checks the edge accounting for arbitrary admissible conflict pairs. \lean{TuranAnchorSat} checks the satisfiability equivalence for the occurrence construction. The asymptotic circuit assembly, random-order bounds and use of published circuit lower bounds are proved in the text.
 
 \begin{thebibliography}{8}
 \bibitem{ab} N. Alon and R. B. Boppana. The monotone circuit complexity of Boolean functions. \emph{Combinatorica} 7 (1987), 1--22. \href{https://web.math.princeton.edu/~nalon/PDFS/Publications/The%20monotone%20circuit%20complexity%20of%20Boolean%20functions.pdf}{Authors' paper}.
+\bibitem{bm} J. B\l asiok and L. Meierh\"ofer. Hardness of clique approximation for monotone circuits. \emph{CCC 2025}, Article 4. \href{https://doi.org/10.4230/LIPIcs.CCC.2025.4}{Article}.
+\bibitem{ckr} B. Cavalar, M. Kumar and B. Rossman. Monotone circuit lower bounds from robust sunflowers. \emph{Algorithmica} 84 (2022). \href{https://arxiv.org/abs/2012.03883}{Authors' paper}.
 \bibitem{furedi} Z. F\"uredi. A proof of the stability of extremal graphs, Simonovits' stability from Szemer\'edi's regularity. \emph{J. Combin. Theory Ser. B} 115 (2015), 66--71. \href{https://arxiv.org/abs/1501.03129}{Author's paper}.
 \bibitem{tu} M. Tyomkyn and A. J. Uzzell. Strong Tur\'an stability. \emph{Electronic J. Combin.} 22 (2015). \href{https://arxiv.org/abs/1409.8665}{Authors' paper}.
 \bibitem{valiant} L. G. Valiant. Negation is powerless for Boolean slice functions. \emph{SIAM J. Comput.} 15 (1986), 531--535. \href{https://doi.org/10.1137/0215037}{Article}.

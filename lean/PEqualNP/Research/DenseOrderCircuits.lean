@@ -95,4 +95,33 @@ theorem dense_clique_band {v k t : ℕ} (kt : k≤v) :
   unfold totalCost
   gcongr
 
+/-- The conflict count is the number of false bits in the official encoding. -/
+theorem missing_weight {v : ℕ} (x : Fin (E v) → Bool) :
+    (bitGraph x)ᶜ.edgeFinset.card=(List.ofFn x).count false := by
+  classical
+  have comp : (bitGraph x)ᶜ=bitGraph (fun i => !(x i)) := by
+    ext u w
+    by_cases eq : u=w
+    · subst w; simp
+    · change (u≠w ∧ ¬(u≠w ∧ (List.ofFn x).getD (index u w) false=true)) ↔
+        (u≠w ∧ (List.ofFn (fun i => !(x i))).getD (index u w) false=true)
+      rw [read_ofFn x (index_lt eq),read_ofFn _ (index_lt eq)]
+      simp [eq]
+  have sameEdges : (bitGraph x)ᶜ.edgeFinset=(bitGraph (fun i => !(x i))).edgeFinset := by
+    ext e
+    rw [mem_edgeFinset,mem_edgeFinset,comp]
+  rw [sameEdges,SparseBandCircuits.edge_weight,List.ofFn_comp' x Bool.not]
+  generalize List.ofFn x=xs
+  induction xs with
+  | nil => rfl
+  | cons a xs ih => cases a <;> simp [ih]
+
+theorem dense_clique_band_bits {v k t : ℕ} (kt : k≤v) :
+    let s := 4*(t+1)
+    ∃ D : Circuit, Monotone2 D ∧ D.size≤totalCost v (v-k) ((2^s*(v+1))*2^(2*s)) ∧
+      ∀ x : Fin (E v) → Bool, (List.ofFn x).count false≤k+t →
+        (D.eval (List.ofFn x)=true ↔ Clique (v-k) x) := by
+  obtain ⟨D,mono,size,works⟩ := dense_clique_band (t := t) kt
+  exact ⟨D,mono,size,fun x h => works x (by rwa [missing_weight])⟩
+
 end DenseOrderCircuits
