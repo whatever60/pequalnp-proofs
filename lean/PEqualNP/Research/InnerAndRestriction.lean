@@ -106,7 +106,7 @@ open scoped Classical in
 noncomputable def innerAnds (n : ℕ) (C : Circuit) (s : ℕ) :=
   (range s).filter fun k => Inner n C k ∧ (gateAt C k).op = GateOp.and
 
-private theorem parent_inner (ao : IsAO2 n C) {k : ℕ} (hk : k < C.gates.length) (b : Fin 2)
+theorem parent_inner (ao : IsAO2 n C) {k : ℕ} (hk : k < C.gates.length) (b : Fin 2)
     {i : ℕ} (read : opnd C k b = n+i) (used : Inner n C k ∨ (gateAt C k).op = GateOp.and) :
     Inner n C i := by
   have step := LeafBound.step_opnd ao hk b
