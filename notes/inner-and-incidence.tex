@@ -1,0 +1,195 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage[margin=1.02in]{geometry}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\setlength{\emergencystretch}{1em}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\FF}{\mathbb F}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\zero}{\mathbf{0}}
+\newcommand{\size}{\operatorname{size}}
+\newcommand{\id}[1]{\href{https://pequalnp.com/lemma\##1}{\texttt{#1}}}
+\newcommand{\src}[2]{\href{https://github.com/whatever60/pequalnp-proofs/blob/research/slice-gluing/lean/PEqualNP/#1.lean}{\texttt{#2}}}
+\DeclareMathOperator{\supp}{supp}
+\title{Where a small monotone circuit must repeat an incidence variable}
+\author{OpenGoat working notes}
+\date{2 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Let a binary AND/OR circuit compute the edge function of a bipartite graph with $E$ edges and no four-cycle. If each AND mixing points and lines has a point-only operand, the circuit needs $E-1$ OR gates and at least as many mixed AND gates as the minimum vertex cover. This gives the exact 64-gate bound for the plane of order three in that class. In an arbitrary circuit, if $S_L$ counts the incidences admitting a proof with a single line leaf, $r_P$ counts nonisolated points, and $s,o$ count gates and OR gates, then $S_L+r_P\le s+o+1$. Applying the argument in both directions and using the project's existing double-read estimate improves the bound $Nq\le100s$ on read-two plane circuits to $Nq\le38s$. For the classical projective plane of prime order $q$, a circuit with at most $(3/2-\varepsilon)q$ nested AND gates needs $\Omega_\varepsilon(q^3)$ gates. The transfer from the published finite-geometry theorem is machine checked. The unrestricted order-three lower bound and the proposed general lower bound for quadratic functions remain open here.
+\end{abstract}
+
+\section{The target and its scale}
+A relation $I\subseteq P\times L$ defines the monotone Boolean function
+\[
+ F_I(x,y)=\bigvee_{(p,l)\in I}x_p y_l.
+\]
+Write $E=|I|$, $\tau(I)$ for the minimum number of vertices meeting every edge, and $N(v)$ for a neighborhood. A four-cycle consists of two points incident to two common lines. The circuit model has binary AND and OR gates reading earlier wires. Repeated operands are allowed, inputs cost zero, and each gate costs one.
+
+In the order-three projective plane there are 13 points, 13 lines, four incidences at each vertex and 52 edges. A circuit can form all 13 row disjunctions, multiply each by its point variable, then join the products. The cost is $39+13+12=64$. The residue condition $p+l\bmod13\in\{0,1,3,9\}$ gives exactly the edge table of \id{L-meta-972}. The public problem permits fan-in at most two. Our restricted 64-gate theorem uses binary earlier-wire networks and resolves the case described in Section~\ref{sec:skew}. \src{Research/OrderThreeSkew}{OrderThreeSkew}
+
+There is a reason to examine the exact quantifiers of a finite-looking row. Although \id{L-meta-18886} appears below the order-three problem, its formal statement concerns every nonempty simple graph without a four-cycle and every least circuit in the specified normal form with at least two designated junk gates. Combined with the project's checked normal-form results and the cases with zero or one junk gate, its accounting inequality would give
+\begin{equation}
+ |E(G)|+\tau(G)\le s+1 \label{eq:target}
+\end{equation}
+for every binary monotone circuit computing the edge function of such a graph. The implication has a Lean proof with the open row as an explicit hypothesis. \src{Research/QuadraticFrontier}{QuadraticFrontier}
+
+For a finite field of order $q$, use points $(u,v)$ and lines $(a,b)$ with $v=au+b$. There are $2q^2$ variables and $q^3$ incidences. Each degree is $q$. Counting edges against a cover gives $\tau\ge q^2$, and all points form a cover. Two distinct affine points determine at most one of these lines. Thus \eqref{eq:target} would give $s\ge q^3+q^2-1$, a superlinear bound of order $n^{3/2}$ in the number of variables. This would answer Jukna's Problem 8.2 on explicit monotone quadratic functions. Jukna also gives graphs where allowing nested products dramatically decreases circuit size, so an argument for the general inequality needs the graph hypothesis \cite{jukna06,amano}. Each edge function itself has a polynomial-size general circuit. \src{Research/AffineGraphFrontier}{AffineGraphFrontier}
+
+\section{A partial-neighborhood count}
+For a monotone Boolean wire $w$, let $S(w)=\{i:w(e_i)=1\}$, where $e_i$ turns on only input $i$. Say that $w$ is silent outside $U$ if $w(\one_{\bar U})=0$. Monotonicity then gives $S(w)\subseteq U$.
+
+\begin{lemma}\label{lem:sum}
+Suppose the sets $U_j$ meet pairwise in at most one element. A binary monotone program on one block of variables has a family of outputs $W_j$, each silent outside $U_j$. Then
+\[
+ \sum_j\left|\bigcup_{w\in W_j}S(w)\right|\le\sum_j |W_j|+\#\mathrm{OR}.
+\]
+\end{lemma}
+\begin{proof}
+Fix a reference set $U$. Trace a set of pending wires backward from its outputs, always removing the latest pending gate. At a silent AND, at least one operand is silent, and either operand contains every singleton accepted at the AND. At a silent OR, both operands are silent. If the OR accepts at most one singleton, one operand suffices to keep its singleton set. Otherwise keep both and charge this OR. A replacement by one operand cannot increase the number of pending wires. A charged replacement can increase it by at most one. At the input level each wire contributes at most one singleton. The trace keeps the original singleton coverage throughout. A charged OR has two different singleton positives in $U$ and consequently cannot be charged to a second reference set. Summing proves the bound.
+\end{proof}
+This is the partial-output form of the disjoint-sums argument for monotone networks studied by Lamagna and Savage and by Tarjan \cite{tarjan}. An output may cover a proper part of its reference neighborhood, and several outputs may contribute to the same neighborhood. \src{Research/PartialNeighborhoods}{PartialNeighborhoods}
+
+\section{The exact bound with one-sided mixed products}\label{sec:skew}
+A wire is point-only or line-only when its upstream cone contains inputs only of the indicated type. A mixed wire reads both types. In this section each mixed AND has a point-only operand. The line-only subcircuits may contain arbitrary ANDs. Let $H$ be the line-only wires feeding mixed gates and let $Y_h(y)$ denote their values. Paths from $h$ to the output pass through mixed gates. At a mixed AND follow the line-dependent operand and require the other operand to evaluate to one at $x$. At a mixed OR either operand is available. The path coefficient $P_h(x)$ is one exactly when such a path is enabled.
+
+For a mixed output the gate rules imply
+\[
+ C(x,y)=C(x,\zero)\;\vee\!\bigvee_{h\in H} P_h(x)Y_h(y).
+\]
+Induction in circuit order proves the identity. A reverse pass constructs the $P_h$ after evaluating the point-only gates. Write $t_x,t_m$ for the numbers of point-only and mixed gates and $o_x,o_m$ for their OR counts. If $F$ frontier wires have a coefficient that is positive on some input, one may compute all their coefficients in an auxiliary point circuit with size at most $t_x+t_m+1-F$ and OR count at most $o_x+o_m+1-F$ (the constructions may be chosen for the indicated cost). A first contribution at a wire needs no addition. Processing a pending mixed OR replaces it by at most two contributions. Processing a mixed AND sends one contribution through its guard. Counting the auxiliary gates together with the distinct pending wires gives the two estimates. This proves and strengthens the exact path-coefficient statement \id{L-meta-1943}. \src{Research/FrontierTransposition}{FrontierTransposition}
+
+\begin{theorem}\label{thm:skew}
+For a nonempty four-cycle-free relation on equal-sized point and line blocks, a circuit in this class computing $F_I$ has at least $E-1$ OR gates and at least $\tau(I)$ mixed AND gates.
+\end{theorem}
+\begin{proof}
+The base output $C(x,\zero)$ vanishes. Every nonempty term gives a rectangle of singleton positives
+\[
+ A_h\times B_h=\{p:P_h(e_p)=1\}\times\{l:Y_h(e_l)=1\}\subseteq I.
+\]
+They cover the edge set. A nonempty rectangle has a singleton side since $I$ has no four-cycle. Choose a center for each rectangle. For a point center $p$, $Y_h$ is silent outside $N(p)$ because $P_h(e_p)=1$ and $F_I(e_p,\one_{\overline{N(p)}})=0$. For a line center $l$, the same argument shows that $P_h$ is silent outside $N(l)$. Apply Lemma~\ref{lem:sum} to the line program grouped by its chosen point centers, and to the auxiliary point program grouped by its chosen line centers. Their singleton unions cover all edges. There are at most $F$ contributing terms. The auxiliary OR allowance loses $F$ and gains one, giving $E\le o_x+o_m+o_y+1$.
+
+For the AND count, fix an incidence $(p,l)$ and select an enabled path at $(e_p,e_l)$. The same frontier line wire stays on at $(\one_{\overline{N(l)}},e_l)$, while the output turns off. Some point-only guard $g$ on this path must therefore turn off. Each such mixed AND supplies the rectangle
+\[
+ \{p:g(e_p)=1\}\ \times\ \{l:g(\one_{\overline{N(l)}})=0\}.
+\]
+Every pair in it is incident. Indeed, for a nonincident pair $e_p\le\one_{\overline{N(l)}}$, which would violate monotonicity of $g$. These rectangles cover $I$. Each nonempty rectangle is a star, so one vertex per rectangle covers all edges.
+\end{proof}
+The guard argument also proves a lower bound by the rectangle covering number for arbitrary bipartite relations. For a $d$-regular relation on two blocks of size $N$ with $d>0$, the row circuit attains both lower bounds, $Nd-1$ ORs and $N$ ANDs. In particular any binary circuit beating 64 on the order-three plane must contain a mixed AND both of whose operands depend on lines. Interchanging the blocks gives the corresponding requirement on points. One gate can satisfy both requirements. \src{Research/SkewIncidenceBound}{SkewIncidenceBound}
+
+\section{Single-read proofs in an arbitrary circuit}\label{sec:derivative}
+A proof tree of a positive output takes one child at each OR and both at each AND. Repeated use of a wire creates separate occurrences. An edge $(p,l)$ is line-single if the input $(e_p,e_l)$ admits such a proof with exactly one line leaf. Define point-single by symmetry. Write $D$ for the incidences in neither class. Every accepting proof at an edge in $D$ uses both endpoint variables at least twice. The choice of proof may differ when testing the two directions. This is the formal \texttt{lineSingle} convention and agrees with the proof-monomial interpretation of multiplicity \cite{juknaread}.
+
+\begin{theorem}\label{thm:single}
+Let a binary monotone circuit with $s$ gates and $o$ ORs compute a four-cycle-free bipartite relation. Write $S_L$ for the number of line-single edges and $r_P$ for the number of nonisolated points. Then
+\[
+ S_L+r_P\le s+o_x^*+1\le s+o+1.
+\]
+Here $o_x^*$ counts the OR gates whose two operand functions at $y=\zero$ are incomparable under pointwise Boolean order. The two blocks may have different sizes.
+\end{theorem}
+\begin{proof}
+Evaluate every wire at $y=\zero$. The resulting point functions need at most $o_x^*$ ORs since the union of comparable functions is already available. Along with these base values, an ordinary forward calculation over the Boolean semiring could keep the terms with one line leaf. At a product with base values $a_0,b_0$ and one-leaf parts $a_1,b_1$, these parts combine to $a_0 b_1\vee a_1 b_0$. An OR takes their union. Reverse accumulation instead constructs all input coefficients at once, in the spirit of the arithmetic reverse-derivative construction \cite{baur}.
+
+Start with coefficient one at the output. Process the pending gates backward. OR sends its coefficient to both operands. AND sends it to each operand multiplied by the other operand's base value. Count OR gates in the auxiliary circuit and distinct pending wires together. Removing a pending output decreases this sum by one. Adding either operand increases it by at most one, since a new destination uses a wire directly and an existing destination needs at most one OR. The two operand positions are processed even when they refer to the same wire. Let $T$ be the set of input wires reached, retaining syntactic reachability even if a coefficient evaluates to zero. The auxiliary point program has at most
+\[
+ o_x^*+s+1-|T|
+\]
+ORs. Propagating the product rule through the graph shows that its coefficient at $l$ accepts $e_p$ precisely when there is a line-single proof at $(p,l)$. Whenever this coefficient accepts any $x$, the original circuit accepts $(x,e_l)$. Consequently it is silent outside $N(l)$.
+
+Let $b$ count the line terminals with a singleton positive. Apply Lemma~\ref{lem:sum} with one output at each of these terminals. The count gives $S_L\le b+o_x^*+s+1-|T|$. Every contributing line is reached. Every nonisolated point also belongs to $T$, since for an incident $l$ the outputs on $(e_p,e_l)$ and $(\zero,e_l)$ differ. Thus $|T|\ge b+r_P$.
+\end{proof}
+The original circuit may have unused gates and repeated operands. The handles for constant functions in the auxiliary program permit their use without manufacturing a gate. Silence and singleton positivity exclude a constant from the contributing outputs. \src{Research/SingleReadIncidence}{SingleReadIncidence}
+
+\begin{corollary}\label{cor:both}
+If $r_L$ counts nonisolated lines, then
+\[
+ E+r_P+r_L\ \le\ 2s+o_x^*+o_y^*+2+|D|\ \le\ 2(s+o)+2+|D|.
+\]
+\end{corollary}
+\begin{proof}
+Each edge outside $D$ is single on at least one side. Apply Theorem~\ref{thm:single} to each orientation and take the union. \src{Research/DoubleReadIncidence}{DoubleReadIncidence}
+\end{proof}
+For the affine example, if $s\le c q^2$ then $|D|\ge q^3-(4c-2)q^2-2$. A linear-size circuit on this family would need double reads on a fraction tending to one. This necessary condition by itself gives no upper bound on the number of double reads possible in an unrestricted circuit.
+
+For the projective plane of order $q\ge2$, let $N=q^2+q+1$. In a read-two circuit every incidence has an accepting proof using each endpoint at most twice. The existing proof of \id{L-meta-2466} bounds $|D|$ by $34s$ in this model. Substitution into Corollary~\ref{cor:both} gives
+\[
+ N(q+3)\le36s+2o+2,\qquad Nq\le38s.
+\]
+The checked statement of \id{L-meta-1942} uses $100s$. The coefficient improvement uses the earlier double-read theorem intact. \src{Research/ReadTwoPlane}{ReadTwoPlane}
+
+\section{Restriction and gate substitution}
+Count an AND as inner if it has a directed path of positive length to another AND. Write $j$ for their number. This measure also applies to nonbipartite graphs.
+
+\begin{theorem}\label{thm:restriction}
+For a four-cycle-free graph $G$ and a binary monotone circuit of size $s$ for its edge function, there is an independent set $A$ of at most $j$ vertices for which $H=G-N[A]$ satisfies
+\[
+ |E(H)|+\tau(H)+j\le s+1.
+\]
+If $G$ has maximum degree $\Delta$, then $|E(G)|+\tau(G)+j\le s+1+j(\Delta^2+\Delta)$.
+\end{theorem}
+\begin{proof}
+Fix the vertices of $A$ to one and their neighbors to zero. Process the inner ANDs in circuit order. Upstream of each such product, the earlier inner products already have a constant operand, so each operand is a constant or a disjunction of free variables. For one operand, select a free variable from its disjunction when available and add it to $A$. Such a vertex has no neighbor among the earlier anchors; subsequent restrictions preserve all earlier identities. If the disjunction is already constant, it needs no new anchor. This uses at most $j$ anchors, and leaves all inner ANDs constant or equal to one operand.
+
+The surviving outer products join two disjunctions. Each product reaching the output gives a complete bipartite subgraph on the residual vertices, hence a star. The singleton sides supply a cover. For the edge count, track the variable unions feeding the stars. A binary sum joining two distinct labels in one neighborhood is exclusive to that neighborhood by four-cycle-freeness. This pays for the edge count with the surviving products and the sums forming their operands, using the single-level accounting in \id{L-meta-1491}. If $h$ surviving products contribute, their merger above the product layer requires at least $h-1$ additional sums, disjoint from the sums below it. Charging the disappearing $j$ inner gates separately yields the first inequality. Every deleted edge touches a neighbor of an anchor. At most $j\Delta$ such neighbors exist, so at most $j\Delta^2$ edges disappear. Adding these neighbors to a residual cover covers $G$.
+\end{proof}
+Counting only edges gives the slightly sharper tradeoff $|E(G)|+j\le s+j\Delta^2$. On the affine example $s\le c q^2$ forces $j\ge q-c$. Together with the double-read estimate it constrains both the shape of the circuit and its proof trees. \src{Research/InnerAndBound}{InnerAndBound}, \src{Research/AffineInnerBound}{AffineInnerBound}
+
+There is also an exact operation available on arbitrary monotone circuits. Let $F$ be the output and $g$ an internal gate. For each reader of $g$, an earlier replacement wire may be used if its function is pointwise below $g$ and agrees with $g$ on a family of positive inputs generating all positives of $F$ by upward closure. Downward replacement preserves every negative input. At a generator all affected wire values remain equal by induction. The modified circuit is monotone and hence accepts every positive input. For the edge function it suffices to use the singleton edge assignments as generators. This proves the precise star and edge substitutions of \id{L-meta-4383} and \id{L-meta-4748}. The amount of work needed to construct a suitable replacement wire is outside these two statements. \src{Outside/L_meta_4748}{L\_meta\_4748}
+
+
+\section{Restricting where the next anchor can go}\label{sec:plane}
+The previous restriction can enforce any hereditary condition on the selected anchors. Let $\mathcal K$ be a family of independent vertex sets containing the empty set and all singletons, and closed under subsets. After choosing $A\in\mathcal K$, turn on $A$ and turn off each $v$ with $A\cup\{v\}\notin\mathcal K$. Each remaining vertex is available as the next anchor. Heredity ensures that every later restriction preserves the earlier identities. Thus the proof of Theorem~\ref{thm:restriction} still eliminates all $j$ inner ANDs with at most $j$ anchors. The residual graph $H$ is induced by the available vertices outside $A$, and $|E(H)|+j\le s$. \src{Research/HereditaryRestriction}{HereditaryRestriction}
+
+Take a projective plane of order $q$, and put $N=q^2+q+1$ and $d=q+1$. Choose the independent anchors so that each geometric line contains at most $r$ selected points and each geometric point lies on at most $r$ selected lines. Let $a,b$ count the selected points and lines, $U$ count lines through selected points, and $h,k$ count respectively the lines and pencils that reach the cap. We may exchange points and lines to assume $b\le a$. If $i_l$ is the number of selected points on $l$, then
+\[
+  \sum_l i_l=da,\qquad \sum_l i_l(i_l-1)=a(a-1).
+\]
+Every ordered pair of distinct points has a unique joining line. It follows that
+\[
+  da-U\ge\frac{a(a-1)}r,\qquad h\le\frac{a(a-1)}{r(r-1)},\qquad k\le\frac{b(b-1)}{r(r-1)}
+\]
+for $r\ge2$. At least $v=N-b-U-dk$ lines survive, interpreting a negative bound as zero. A surviving line meets each selected line and each saturated line of points in at most one point, so it has at least $d-b-h$ remaining neighbors. These bounds count actual edges of the residual circuit instance. \src{Research/PlaneAnchorCounting}{PlaneAnchorCounting}, \src{Research/PlaneCircuitRestriction}{PlaneCircuitRestriction}
+
+\begin{theorem}\label{thm:square}
+For every projective plane of order $q\ge16$, let $t=\lfloor\sqrt q\rfloor+1$. If $256j\le256q+t$, then
+\[
+                q^2t+1024j\le1024s.
+\]
+\end{theorem}
+\begin{proof}
+Set $r=4t+1$. We have $q\le t^2\le2q$. Since $a+b\le q+t/256$, the pair estimates give $b\le9q/16$, $h\le q/4$ and $k\le b/16$. Every surviving line therefore contributes at least $q/8$ edges. If $a\ge q/2$, then $a(a-1)\ge q^2/5$ and $da-U\ge qt/50$. Substituting $U=da-(da-U)$ into the line bound, using $d(a+b-q)\le qt/128$ and $dk\le qb/8$, gives at least $qt/128$ surviving lines. When $a<q/2$, use $U\le da$ and $b\le a$ directly to get the same bound. Multiply the two estimates and use $|E(H)|+j\le s$. \src{Research/PlaneNestedBound}{PlaneNestedBound}
+\end{proof}
+
+\begin{theorem}\label{thm:prime}
+Let the plane be $\mathrm{PG}(2,q)$ for a prime $q\ge128$. For every integer $0\le g\le q$ with $2(j+g)\le3q$,
+\[
+                 qg^2+36j\le 36s+81q^2.
+\]
+In particular every circuit with $j\le(3/2-\varepsilon)q$ has $s=\Omega_\varepsilon(q^3)$ for fixed $0<\varepsilon\le1$ and sufficiently large primes. The ordinary row construction uses $N(q+2)-1$ gates. If $s\le cq^2$, the nesting count obeys $j\ge3q/2-O_c(\sqrt q)$.
+\end{theorem}
+\begin{proof}
+Use the larger cap $r=\lfloor q/2\rfloor$. From $2a\le3q$, the pair bound and $r-1\ge3q/8$ we have $h,k\le16$. Also $b\le3q/4$, so every surviving line contains at least $q/8$ available points. Write $\delta=N-U$ for the number of lines disjoint from the selected points. At most $b+(q+1)k\le18q$ of them are unavailable for another reason. Hence
+\[
+                  q\delta\le8|E(H)|+18q^2.
+\]
+It remains to lower-bound $\delta$. Sz\H{o}nyi and Weiner's Theorem~2.4 says that a point set of size at most $3(q+1)/2-g$ with $\delta<2(g+1)^2/9$ has a line containing at least $q-2\delta/(q+1)$ of its points \cite{stability}. If $9\delta<2g^2$, their hypothesis holds. Since every line contains at most $q/2$ selected points, this would give $4\delta\ge q(q+1)$, contradicting $g\le q$. Thus $9\delta\ge2g^2$. The same stability theorem applies in the dual of $\mathrm{PG}(2,q)$. Combining the two estimates with the residual gate budget proves the inequality. The Lean proof takes the published geometric statement as an explicit hypothesis and checks everything from that point through the circuit bound. \src{Research/PlanePrimeStability}{PlanePrimeStability}
+\end{proof}
+This argument uses the concentration conclusion of a theorem on finite geometry to control an adversarial gate restriction. It gives no upper bound on $j$ in an arbitrary small circuit. In the top form of \id{L-meta-18886}, every inner AND belongs to the designated set of dirty gates. The lower bounds on $j$ therefore also lower-bound the size of that set.
+
+\section{What is still missing}
+The exact 64-gate result in Section~\ref{sec:skew} leaves circuits with mixed products whose two operands depend on lines, and the analogous obstruction after exchanging the blocks. Corollary~\ref{cor:both} quantifies how frequently unrestricted circuits would have to defeat linearization on a large incidence family. An upper bound on double reads for least circuits, with appropriate control of size, would address that obstruction. A large circuit can deliberately square its own output, so a bound that treats every repeated occurrence as an independently costly event needs an additional hypothesis. On the P versus NP question, the clique slice route has a separate missing implication about compiling information across weight levels. These two obstructions concern different models and have different consequences. \src{Research/QuadraticFrontier}{QuadraticFrontier}
+
+\begin{thebibliography}{9}
+\bibitem{amano} K. Amano and A. Maruoka. The monotone circuit complexity of quadratic Boolean functions. \emph{Algorithmica} 46, 3--14, 2006. \href{https://doi.org/10.1007/s00453-006-0073-0}{Publisher}.
+\bibitem{baur} W. Baur and V. Strassen. The complexity of partial derivatives. \emph{Theoretical Computer Science} 22, 317--330, 1983. \href{https://doi.org/10.1016/0304-3975(83)90110-X}{Publisher}.
+\bibitem{jukna06} S. Jukna. Disproving the single level conjecture. \emph{SIAM Journal on Computing} 36, 83--98, 2006. \href{https://web.vu.lt/mif/s.jukna/ftp/single1.pdf}{Author's paper}.
+\bibitem{juknaread} S. Jukna. Notes on Boolean read-$k$ and multilinear circuits. \emph{Discrete Applied Mathematics} 360, 307--327, 2025. \href{https://arxiv.org/abs/2207.08701}{Author's paper}.
+\bibitem{stability} T. Sz\H{o}nyi and Z. Weiner. A stability theorem for lines in Galois planes of prime order. \emph{Designs, Codes and Cryptography} 62, 103--108, 2012. \href{https://real.mtak.hu/13831/1/stabprimfinal.pdf}{Authors' manuscript, Theorem 2.4}.
+\bibitem{tarjan} R. E. Tarjan. Complexity of monotone networks for computing conjunctions. \emph{Annals of Discrete Mathematics} 2, 121--133, 1978. See also E. A. Lamagna and J. E. Savage, Combinational complexity of some monotone functions, SWAT 1974. \href{https://doi.org/10.1016/S0167-5060(08)70326-1}{Tarjan's paper}.
+\end{thebibliography}
+\end{document}

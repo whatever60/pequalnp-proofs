@@ -34,18 +34,18 @@ private theorem single_witness {j : ℕ} (mul : (R.instr j).op = GateOp.and) (b 
   | vertex w => exact ⟨w,by simp [meaning,pairInput]⟩
   | product h => exact (R.operand_plain mul b h mem).elim
 
-theorem edge_products (computes : circuitFun n R.circuit = graphFun R.graph ∅) {u v : Fin n}
+theorem edge_products_on (computes : R.CorrectOnRestriction) {u v : Fin n}
     (edge : (residual R.graph R.anchors).Adj u v) :
     ∃ j ∈ R.outputProducts, ∃ a ∈ R.support (opnd R.circuit j 0),
       ∃ b ∈ R.support (opnd R.circuit j 1), s(u,v) = s(a,b) := by
   let H := residual R.graph R.anchors
   have never (w : Fin n) : ¬ graphFun H ∅ (pairInput w w) = true := fun on =>
     ((pair_graph H w w).mp on).ne rfl
-  obtain ⟨t,mem,ev⟩ := (R.output_correct computes (pairInput u v)).mpr ((pair_graph _ _ _).mpr edge)
+  obtain ⟨t,mem,ev⟩ := (R.output_correct_on computes (pairInput u v)).mpr ((pair_graph _ _ _).mpr edge)
   cases t with
-  | one => exact (never u ((R.output_correct computes _).mp ⟨.one,mem,rfl⟩)).elim
+  | one => exact (never u ((R.output_correct_on computes _).mp ⟨.one,mem,rfl⟩)).elim
   | vertex w =>
-    exact (never w ((R.output_correct computes _).mp ⟨.vertex w,mem,by simp [meaning,pairInput]⟩)).elim
+    exact (never w ((R.output_correct_on computes _).mp ⟨.vertex w,mem,by simp [meaning,pairInput]⟩)).elim
   | product j =>
     have top := (R.mem_output j).mpr mem
     have instr := R.product_instr _ _ mem
@@ -58,20 +58,26 @@ theorem edge_products (computes : circuitFun n R.circuit = graphFun R.graph ∅)
     have ln : l ≠ .one := by
       rintro rfl
       obtain ⟨w,on⟩ := R.single_witness instr 1 hr u
-      exact never w (R.forces_product computes top hl hr rfl on)
+      exact never w (R.forces_product_on computes top hl hr rfl on)
     have rn : r ≠ .one := by
       rintro rfl
       obtain ⟨w,on⟩ := R.single_witness instr 0 hl u
-      exact never w (R.forces_product computes top hl hr on rfl)
+      exact never w (R.forces_product_on computes top hl hr on rfl)
     obtain ⟨a,ah,ab⟩ := R.pair_vertex instr 0 hl ln lv
     obtain ⟨b,bh,bc⟩ := R.pair_vertex instr 1 hr rn rv
-    have distinct := (R.cross_adj computes top ah bh).ne
+    have distinct := (R.cross_adj_on computes top ah bh).ne
     refine ⟨j,top,a,ah,b,bh,?_⟩
     rcases ab with rfl | rfl <;> rcases bc with rfl | rfl
     · exact (distinct rfl).elim
     · rfl
     · exact Sym2.eq_swap
     · exact (distinct rfl).elim
+
+theorem edge_products (computes : circuitFun n R.circuit = graphFun R.graph ∅) {u v : Fin n}
+    (edge : (residual R.graph R.anchors).Adj u v) :
+    ∃ j ∈ R.outputProducts, ∃ a ∈ R.support (opnd R.circuit j 0),
+      ∃ b ∈ R.support (opnd R.circuit j 1), s(u,v) = s(a,b) :=
+  R.edge_products_on (R.correct_on_of_global computes) edge
 
 private theorem cross_single {G : SimpleGraph (Fin n)} [DecidableRel G.Adj] (h4 : NoFourCycle G)
     {A B : Finset (Fin n)} (cross : ∀ u ∈ A, ∀ v ∈ B, G.Adj u v) :
@@ -86,8 +92,8 @@ private theorem cross_single {G : SimpleGraph (Fin n)} [DecidableRel G.Adj] (h4 
 
 /-- The restricted graph has at most one edge per available gate, excluding
 every inner AND of the original circuit. -/
-theorem residual_counts (computes : circuitFun n R.circuit = graphFun R.graph ∅)
-    (h4 : NoFourCycle R.graph) :
+theorem residual_counts_on (computes : R.CorrectOnRestriction)
+    (h4 : NoFourCycle (residual R.graph R.anchors)) :
     ((residual R.graph R.anchors).edgeFinset.card + (innerAnds n R.circuit R.circuit.gates.length).card
       ≤ R.circuit.size) ∧ ∀ K : Finset (Fin n), IsMinCover (residual R.graph R.anchors) K →
       (residual R.graph R.anchors).edgeFinset.card+K.card+(innerAnds n R.circuit R.circuit.gates.length).card
@@ -95,7 +101,7 @@ theorem residual_counts (computes : circuitFun n R.circuit = graphFun R.graph �
   classical
   let H := residual R.graph R.anchors
   let J := innerAnds n R.circuit R.circuit.gates.length
-  have four : NoFourCycle H := no_four_residual _ _ h4
+  have four : NoFourCycle H := h4
   have rect (a b c d : Fin n) (ac : a ≠ c) (bd : b ≠ d) :
       ¬(H.Adj a b ∧ H.Adj b c ∧ H.Adj c d ∧ H.Adj d a) := by
     rintro ⟨ab,bc,cd,da⟩
@@ -108,12 +114,12 @@ theorem residual_counts (computes : circuitFun n R.circuit = graphFun R.graph �
   obtain ⟨⟨Z,hZ,edgeCount⟩,coverCount⟩ := Outside.L_meta_1491.assemble2 n H rect R.instr
     (fun k _ => R.arity k) R.back R.support (fun _ => R.input_support) realSum
     (fun k op => by simp [R.nonsum_support k op]) ∅ (by simp) R.outputProducts (opnd R.circuit)
-    (fun j top => ⟨fun _ hu _ hv => R.cross_adj computes top hu hv,
-      cross_single four (fun _ hu _ hv => R.cross_adj computes top hu hv)⟩)
+    (fun j top => ⟨fun _ hu _ hv => R.cross_adj_on computes top hu hv,
+      cross_single four (fun _ hu _ hv => R.cross_adj_on computes top hu hv)⟩)
     H.edgeFinset (by
       intro e he
       induction e using Sym2.ind with
-      | _ u v => exact R.edge_products computes (SimpleGraph.mem_edgeFinset.mp he))
+      | _ u v => exact R.edge_products_on computes (SimpleGraph.mem_edgeFinset.mp he))
   have zData {k : ℕ} (hk : k ∈ Z) :
       k < R.circuit.gates.length ∧ k ∉ J ∧ (R.instr k).op = GateOp.or := by
     obtain ⟨_,add,⟨a,ha,b,hb,ne,_,_⟩,_⟩ := hZ k hk
@@ -173,6 +179,14 @@ theorem residual_counts (computes : circuitFun n R.circuit = graphFun R.graph �
   have extra := R.count_product_merges
   change H.edgeFinset.card+K.card+J.card ≤ R.circuit.gates.length+1
   omega
+
+theorem residual_counts (computes : circuitFun n R.circuit = graphFun R.graph ∅)
+    (h4 : NoFourCycle R.graph) :
+    ((residual R.graph R.anchors).edgeFinset.card + (innerAnds n R.circuit R.circuit.gates.length).card
+      ≤ R.circuit.size) ∧ ∀ K : Finset (Fin n), IsMinCover (residual R.graph R.anchors) K →
+      (residual R.graph R.anchors).edgeFinset.card+K.card+(innerAnds n R.circuit R.circuit.gates.length).card
+        ≤ R.circuit.size+1 :=
+  R.residual_counts_on (R.correct_on_of_global computes) (no_four_residual _ _ h4)
 
 theorem residual_bound (computes : circuitFun n R.circuit = graphFun R.graph ∅)
     (h4 : NoFourCycle R.graph) :

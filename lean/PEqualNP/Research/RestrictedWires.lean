@@ -259,14 +259,26 @@ theorem mem_output (j : ℕ) : j ∈ R.outputProducts ↔ Token.product j ∈ R.
   · intro h
     exact mem_filter.mpr ⟨mem_range.mpr (R.survivor (R.product_instr _ _ h)).1,h⟩
 
-theorem output_correct (computes : circuitFun n R.circuit = graphFun R.graph ∅) (x : Fin n → Bool) :
+/-- Equality of the output on the inputs surviving the restriction. -/
+def CorrectOnRestriction := ∀ x, Compatible R.graph R.anchors x →
+  circuitFun n R.circuit x=graphFun R.graph ∅ x
+
+theorem correct_on_of_global (computes : circuitFun n R.circuit = graphFun R.graph ∅) : R.CorrectOnRestriction :=
+  fun x _ => congrFun computes x
+
+theorem output_correct_on (computes : R.CorrectOnRestriction) (x : Fin n → Bool) :
     (∃ t ∈ R.tokens R.circuit.output, R.meaning x t = true) ↔
       graphFun (residual R.graph R.anchors) ∅ x = true := by
   rw [← R.correct,← fixes_graph _ _ R.independent]
-  have eq := congrFun computes (fixInput R.graph R.anchors x)
+  have eq := computes _ (fix_compatible _ _ R.independent x)
   change R.circuit.eval _ = _ at eq
   change R.circuit.eval _ = true ↔ _
   rw [eq]
+
+theorem output_correct (computes : circuitFun n R.circuit = graphFun R.graph ∅) (x : Fin n → Bool) :
+    (∃ t ∈ R.tokens R.circuit.output, R.meaning x t = true) ↔
+      graphFun (residual R.graph R.anchors) ∅ x = true :=
+  R.output_correct_on (R.correct_on_of_global computes) x
 
 theorem pair_graph (H : SimpleGraph (Fin n)) [DecidableRel H.Adj] (u v : Fin n) :
     graphFun H ∅ (pairInput u v) = true ↔ H.Adj u v := by
@@ -283,14 +295,14 @@ theorem pair_graph (H : SimpleGraph (Fin n)) [DecidableRel H.Adj] (u v : Fin n) 
 
 /-- A product present at the output implies the residual graph function on
 every input, including inputs with zero or one active variable. -/
-theorem forces_product (computes : circuitFun n R.circuit = graphFun R.graph ∅) {j : ℕ}
+theorem forces_product_on (computes : R.CorrectOnRestriction) {j : ℕ}
     (top : j ∈ R.outputProducts) {x : Fin n → Bool} {a b : Token n}
     (left : a ∈ R.tokens (opnd R.circuit j 0)) (right : b ∈ R.tokens (opnd R.circuit j 1))
     (xa : R.meaning x a = true) (xb : R.meaning x b = true) :
     graphFun (residual R.graph R.anchors) ∅ x = true := by
   have has := (R.mem_output _).mp top
   have mul := R.survivor (R.product_instr _ _ has)
-  apply (R.output_correct computes x).mp
+  apply (R.output_correct_on computes x).mp
   refine ⟨.product j,has,?_⟩
   change gateVal n R.circuit j (fixInput R.graph R.anchors x) = true
   rw [FoldProg.gate_eq R.circuit R.binary j mul.1]
@@ -298,12 +310,25 @@ theorem forces_product (computes : circuitFun n R.circuit = graphFun R.graph ∅
   have r := (R.correct _ x).mpr ⟨b,right,xb⟩
   simp [mul.2.2,FoldProg.isA,FoldProg.opv,l,r]
 
+theorem forces_product (computes : circuitFun n R.circuit = graphFun R.graph ∅) {j : ℕ}
+    (top : j ∈ R.outputProducts) {x : Fin n → Bool} {a b : Token n}
+    (left : a ∈ R.tokens (opnd R.circuit j 0)) (right : b ∈ R.tokens (opnd R.circuit j 1))
+    (xa : R.meaning x a = true) (xb : R.meaning x b = true) :
+    graphFun (residual R.graph R.anchors) ∅ x = true :=
+  R.forces_product_on (R.correct_on_of_global computes) top left right xa xb
+
+theorem cross_adj_on (computes : R.CorrectOnRestriction) {j : ℕ}
+    (top : j ∈ R.outputProducts) {u v : Fin n}
+    (left : u ∈ R.support (opnd R.circuit j 0)) (right : v ∈ R.support (opnd R.circuit j 1)) :
+    (residual R.graph R.anchors).Adj u v :=
+  (pair_graph _ u v).mp (R.forces_product_on computes top ((R.mem_support _ _).mp left)
+    ((R.mem_support _ _).mp right) (by simp [meaning,pairInput]) (by simp [meaning,pairInput]))
+
 theorem cross_adj (computes : circuitFun n R.circuit = graphFun R.graph ∅) {j : ℕ}
     (top : j ∈ R.outputProducts) {u v : Fin n}
     (left : u ∈ R.support (opnd R.circuit j 0)) (right : v ∈ R.support (opnd R.circuit j 1)) :
     (residual R.graph R.anchors).Adj u v :=
-  (pair_graph _ u v).mp (R.forces_product computes top ((R.mem_support _ _).mp left)
-    ((R.mem_support _ _).mp right) (by simp [meaning,pairInput]) (by simp [meaning,pairInput]))
+  R.cross_adj_on (R.correct_on_of_global computes) top left right
 
 end Restricted
 end InnerAndRestriction
